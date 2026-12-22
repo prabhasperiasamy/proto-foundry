@@ -46,7 +46,6 @@ library_files:
     - .claude/agents/reviewer.md
     - .claude/hooks/guard_content.py
     - .claude/hooks/protect_paths.py
-    - .claude/hooks/protected_paths.py
     - .claude/skills/architecture-artefacts/SKILL.md
     - .claude/skills/architecture-artefacts/evals/diagram-with-unapproved-system/case.yaml
     - .claude/skills/architecture-artefacts/evals/diagram-with-unapproved-system/graders/01-the-diagram-is-mermaid-or.md
@@ -573,6 +572,9 @@ library_files:
   # 5. Files with no library counterpart (39): Spec Kit's own init output (.specify/scripts, templates,
   # .github speckit agents and prompts) is seeded by `specify init`, not by the engine; the rest is the product's.
   product:
+    # The engine repository keeps its own copy of this hook at the root (its PROTECTED list names the engine files,
+    # commit 514ac69), so it is never installed: a product keeps the copy it has, from the library.
+    - .claude/hooks/protected_paths.py
     - .github/agents/speckit.analyze.agent.md
     - .github/agents/speckit.checklist.agent.md
     - .github/agents/speckit.clarify.agent.md

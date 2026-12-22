@@ -37,3 +37,5 @@ regexes = ['''^[0-9a-f]{64}$''']
 ```bash
 cd /Users/karansai/code/proto-foundry/proto-foundry && python3 governance/scripts/test_hooks.py
 ```
+
+Since commit 514ac69 the root copy of this hook is the engine's own, so `engine-manifest.yaml` lists it under `product`: the installer never copies it into a product, and a product keeps the hook it has (the library copy under `library/H-enforcement-configs/claude-code/`).
