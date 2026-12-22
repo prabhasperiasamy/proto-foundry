@@ -1,7 +1,5 @@
 # AGENTS.md: repository instructions for the SDD engine
 
-> PROPOSAL, 22 Dec 2026. The agent that assembled this repository may not write a file named `AGENTS.md` (the product session's rules forbid it anywhere). The owner moves this file into place with `git mv docs/AGENTS.proposed.md AGENTS.md` and removes this note. `CLAUDE.md` already imports `@AGENTS.md`.
-
 ## Purpose
 This repository is the engine: the SDD driver, the cloud module and the governed SDD library (README). It builds products; it is not one. Agents working here change the engine's code, prompts, tests and documents, under the rules below.
 
