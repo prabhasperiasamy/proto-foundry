@@ -40,7 +40,7 @@ NEVER = [
     (r"(^|[\s;&|])(cat|less|more|head|tail|grep|source|\.)\s+([^|;&]*\s)?(\S*/)?\.env(\.\w+)?(\s|$)", "reading secrets"),
     (r"--no-verify", "skipping checks"),
     # The sdd driver records human decisions. An agent must never make one for itself.
-    (r"\bsdd(\.py)?[\"']?\s+(wave-check|reset|rebind|constitution\s+--skip)\b", "a human gate decision"),
+    (r"\bsdd(\.py)?[\"']?\s+(approve|reject|merge|mark-merged|wave-check|reset|rebind|constitution\s+--skip)\b", "a human gate decision"),
 ]
 
 # Commands that write to the paths given as their arguments.
