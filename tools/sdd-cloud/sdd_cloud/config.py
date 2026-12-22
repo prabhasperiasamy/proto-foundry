@@ -18,7 +18,12 @@ REQUIRED_KEYS = ("base_branch", "driver", "manifest", "region", "driver_inputs",
                  "worktree_ignored_keep", "stage_classes")
 OPTIONAL_KEYS = ("snapshot_exclude", "timeouts", "slots", "records", "nightly", "coordination",
                  "image_extra_tools", "laptop_only", "gate_suite", "merge_step", "train", "bucket_prefix",
-                 "auto_start", "retry", "github", "vcpu")
+                 "auto_start", "retry", "github", "vcpu", "browser_channel_env")
+
+# The engine (proposal step 4): the environment variable the product's browser tests read to pick a browser
+# channel. The job removes it so the tests run in Playwright's Chromium (spec Q14, FR-57); the laptop
+# pictures check names it. The first product's variable carried its own prefix; the module no longer knows any name.
+ENV_NAME_PATTERN = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 
 # Defaults from plan section 3 (PROPOSAL values the owner accepted under spec Q11).
 DEFAULT_TIMEOUTS = {"heavy": "24h", "light": "6h"}
@@ -98,6 +103,7 @@ class CloudConfig:
     retry: dict | None = None        # read_retry fills it; None only in a CloudConfig built by hand
     github: dict | None = None       # phase 7, FR-89: the GitHub App the coordinator pushes as (T164)
     vcpu: dict | None = None         # T080: the Cloud Run vCPU budget; None counts nothing, as before
+    browser_channel_env: str | None = None   # the engine: the product's browser channel variable; None removes nothing
 
 
 def load_config(path: Path) -> CloudConfig:
@@ -136,9 +142,20 @@ def load_config(path: Path) -> CloudConfig:
         retry=read_retry(raw.get("retry")),
         github=read_github(raw.get("github")),
         vcpu=read_vcpu(raw.get("vcpu")),
+        browser_channel_env=read_browser_channel_env(raw.get("browser_channel_env")),
     )
     check_vcpu_fits(config)
     return config
+
+
+def read_browser_channel_env(name) -> str | None:
+    """An environment variable name, or None when the key is absent."""
+    if name is None:
+        return None
+    if not isinstance(name, str) or not ENV_NAME_PATTERN.match(name):
+        raise ConfigError(f"browser_channel_env is '{name}': it must be an environment variable name, upper-case "
+                          "letters, digits and underscores, such as MY_BROWSER_CHANNEL, or be left out.")
+    return name
 
 
 def check_keys(raw: dict) -> None:

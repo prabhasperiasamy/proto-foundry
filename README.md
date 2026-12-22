@@ -101,7 +101,7 @@ The driver's end-to-end tests (`tests/e2e.sh`, `tests/e2e-wave.sh`, `tests/e2e-g
 | 1 | Decide option A; name the repository | owner | done 22 Dec 2026: "go ahead", this repository |
 | 2 | The split: `engine-manifest.yaml` | agent, then the owner reviews | draft written; 40 adapted files await a decision each; 30 library-installed files listed with their library source |
 | 3 | The installer with its tests (`sdd-engine install`, `upgrade`, `check`, `diff`) | agent | done 22 Dec 2026: `tools/sdd_engine.py`, 18 tests |
-| 4 | Two cloud-module changes: the browser key replacing `SRIH_BROWSER_CHANNEL`; the engine version in the outcome and the lock refusal in `run` | agent | not started |
+| 4 | Two cloud-module changes: the browser key replacing the product's variable name; the engine version in the outcome and the lock refusal in `run` | agent | done 22 Dec 2026: `browser_channel_env`; `sdd_cloud/engine_lock.py`; 12 tests |
 | 5 | History: the engine's commits from the source repositories' history | owner (`git filter-repo` is a history rewrite; a person runs it) | not started; this 0.1.0 is a flat copy |
 | 6 | Tag `v1.0.0` | owner | after 3 and 4 |
 | 7 | SRIH's cutover at a quiet point: install from the tag, commit the lock, `sync-base`, `image build` | owner | not started |

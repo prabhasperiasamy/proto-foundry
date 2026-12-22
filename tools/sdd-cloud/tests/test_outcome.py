@@ -169,7 +169,8 @@ def test_fr57_the_stage_runs_without_the_browser_channel_and_with_the_run_enviro
     monkeypatch.setenv("SRIH_BROWSER_CHANNEL", "chrome")
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(browsers))
     monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ['PATH']}")
-    inputs = {"git_identity": list(TEST_IDENTITY), "settings": {"manifest": "features.yml"}}
+    inputs = {"git_identity": list(TEST_IDENTITY),
+              "settings": {"manifest": "features.yml", "browser_channel_env": "SRIH_BROWSER_CHANNEL"}}
 
     env = load_entrypoint().job_environment(tmp_path, inputs, EXECUTION)
 

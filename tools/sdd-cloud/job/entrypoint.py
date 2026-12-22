@@ -55,6 +55,7 @@ from sdd_cloud.manifest import download_with_manifest, sha256_file, upload_with_
 from sdd_cloud.nightly import run_nightly                                         # noqa: E402
 from sdd_cloud.merge_refs import (Conflict, add_conflict_to_feedback, files_with_markers,  # noqa: E402
                                   merge_in_progress, merge_ref)
+from sdd_cloud.engine_lock import engine_record  # noqa: E402
 from sdd_cloud.outcome import (STATUS_CHECK, Outcome, classify, laptop_steps, run_environment,  # noqa: E402
                                stop_notes)
 from sdd_cloud.progress import StageWatch, intervals_from, withdraw_progress      # noqa: E402
@@ -452,7 +453,9 @@ def restore(inputs: dict, downloads: Path, repo: Path) -> Path:
 def job_environment(repo: Path, inputs: dict, execution: str) -> dict:
     """Step 5: the environment the driver runs in."""
     env = keep_only(dict(os.environ), mode_in(os.environ))   # one credential only (plan section 7.3)
-    env.pop("SRIH_BROWSER_CHANNEL", None)   # the tests then use Playwright's Chromium (spec Q14)
+    channel_env = inputs["settings"].get("browser_channel_env")   # sdd-cloud.yaml names the product's variable
+    if channel_env:
+        env.pop(channel_env, None)   # the tests then use Playwright's Chromium (spec Q14)
     name, email = inputs["git_identity"]
     env.update(
         SDD_CLOUD_JOB="1", SDD_HOME=str(repo), SDD_MANIFEST=str(repo / inputs["settings"]["manifest"]),
@@ -846,6 +849,7 @@ def finish(store, lease, repo: Path, inputs: dict, env: dict, driver: Path, exec
             "stage_retry_used": retry_used, "feature_head": run_git(feature.worktree, "rev-parse", "HEAD"),
             "tree_hash": tree_hash(feature.worktree, inputs["settings"]["snapshot_exclude"]),
             "driver": str(driver), "driver_sha256": sha256_file(driver),
+            "engine": engine_record(repo),   # the engine release the driver came from (.sdd-engine.lock), or null
             "run_environment": run_environment(execution, os.environ),   # the values the stage saw
             "finished_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         }, credentials))

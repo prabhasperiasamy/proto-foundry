@@ -58,6 +58,7 @@ from sdd_cloud.merge_refs import MERGE_MODES
 from sdd_cloud.merge_step import MergeStepStopped, merge_step
 from sdd_cloud.monitoring import all_leases, read_json, status_data, status_text, watch
 from sdd_cloud.nightly import pull_nightly, sync_base
+from sdd_cloud.engine_lock import engine_drift
 from sdd_cloud.pictures import PicturesRefused, check_pictures, pictures_reminder
 from sdd_cloud.progress import CHECKPOINT_REF, progress_text
 from sdd_cloud.state_archive import TO_JOB, TO_LAPTOP, FeatureState, pack_state, unpack_state
@@ -92,6 +93,17 @@ def refuse_dirty_driver_inputs(repo: Path, config: CloudConfig) -> None:
     if dirty:
         raise CliRefusal(f"The main checkout has uncommitted changes under driver_inputs:\n{dirty}\n"
                          "The job would not see them. Commit them on the base branch first.")
+
+
+def refuse_engine_drift(repo: Path) -> None:
+    """The engine (proposal step 4): a product installed by tools/sdd_engine.py carries .sdd-engine.lock.
+    An engine file that differs from it, and is not a recorded local patch, means the job would run an
+    engine no release describes. Without a lock, nothing is compared."""
+    drift = engine_drift(repo)
+    if drift:
+        raise CliRefusal("The main checkout's engine files differ from .sdd-engine.lock:\n  " + "\n  ".join(drift)
+                         + "\nRun sdd-engine check; then upgrade from an engine checkout, or record each file under "
+                         "local_patches in the lock.")
 
 
 def git_identity(repo: Path) -> list[str]:
@@ -138,6 +150,7 @@ def run(repo: Path, feature_id: str, config: CloudConfig, store, driver: Path, s
     feature = FeatureState(repo, feature_id, config.worktree_ignored_keep)
     refuse_merge_settings(repo, feature, choice, merge_refs, on_conflict)
     refuse_dirty_driver_inputs(repo, config)
+    refuse_engine_drift(repo)
     if read_lease(store, feature_id):
         raise CliRefusal(f"{feature_id} already has a lease: the cloud holds it.")
     if feature.worktree.exists() and not worktree_settings_on(repo):
@@ -169,7 +182,8 @@ def run_settings(config: CloudConfig) -> dict:
     """The repository settings a job needs, recorded in each run's input manifest."""
     return {"driver": config.driver, "manifest": config.manifest, "snapshot_exclude": config.snapshot_exclude,
             "worktree_ignored_keep": config.worktree_ignored_keep, "laptop_only": config.laptop_only,
-            "wave_approvals": bool(config.coordination.get("wave_approvals", False))}   # phase 7, FR-84
+            "wave_approvals": bool(config.coordination.get("wave_approvals", False)),   # phase 7, FR-84
+            "browser_channel_env": config.browser_channel_env}   # the engine: the job removes this variable (Q14)
 
 
 def upload_run_inputs(repo: Path, feature: FeatureState, run_id: str, choice, config: CloudConfig, store,
@@ -232,6 +246,7 @@ def intake(repo: Path, intent: Path, config: CloudConfig, store, runner) -> str:
     if not intent.exists():
         raise CliRefusal(f"no intent file at {intent}, and no intake folder.")
     refuse_dirty_driver_inputs(repo, config)   # the job checks the drafted features.yml with the base's driver
+    refuse_engine_drift(repo)
     base_commit = run_git(repo, "rev-parse", config.base_branch)
     intake_id = new_intake_id()
     run_id, choice = new_run_id(intake_id), intake_choice(config)
@@ -399,6 +414,8 @@ def bring_back(repo: Path, feature_id: str, config: CloudConfig, store, driver: 
         f"result: {outputs.get('result_text', 'not recorded')}",
         f"run environment: {environment.get('summary', 'not recorded')}",
     ]
+    if outputs.get("engine"):   # the engine release the job's driver came from (.sdd-engine.lock)
+        lines.append(f"engine: {outputs['engine']['version']} ({outputs['engine']['commit'][:12]})")
     if outputs.get("conflicting_files"):
         lines.append(f"conflicting files: {', '.join(outputs['conflicting_files'])}")
     reminder = pictures_reminder(row, feature.worktree, config.base_branch, feature_id)   # spec NFR-14

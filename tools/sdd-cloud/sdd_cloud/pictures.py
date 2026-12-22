@@ -171,7 +171,7 @@ def check_pictures(repo: Path, feature_id: str, config, scripts: list | None = N
 
     commit = run_git(worktree, "rev-parse", "--short", "HEAD")
     results = retake_and_compare(worktree, pictures, scripts, everything, environ)
-    write_review(repo, feature_id, commit, scripts, results, environ)
+    write_review(repo, feature_id, commit, scripts, results, environ, config.browser_channel_env)
     differing = sum(1 for result in results.values() if result is None or result.differs)
     return (f"{feature_id}: {differing} of {len(results)} pictures differ between the laptop and the cloud. "
             f"Read .sdd/review/{feature_id}/{TABLE} before deciding the pr gate.")
@@ -205,16 +205,22 @@ def retake_and_compare(worktree: Path, pictures: list, scripts: list, everything
         run_git(worktree, "clean", "-fdq", "--", *everything)   # files a script added; ignored ones stay
 
 
-def write_review(repo: Path, feature_id: str, commit: str, scripts: list, results: dict, environ) -> None:
-    """The table, and a sheet for each pair that differs. Sheets from an earlier check are removed."""
+def write_review(repo: Path, feature_id: str, commit: str, scripts: list, results: dict, environ,
+                 channel_env: str | None = None) -> None:
+    """The table, and a sheet for each pair that differs. Sheets from an earlier check are removed.
+    `channel_env` is the product's browser channel variable (sdd-cloud.yaml browser_channel_env), named
+    in the header so a reader knows which browser the laptop's pictures came from."""
     review = Path(repo) / ".sdd" / "review" / feature_id
     shutil.rmtree(review / SHEETS, ignore_errors=True)
+    if channel_env:
+        browser = f"{channel_env}={environ.get(channel_env) or 'not set'}"
+    else:
+        browser = "browser channel: the tests' default (no browser_channel_env in sdd-cloud.yaml)"
     lines = [
         f"# Laptop picture check: {feature_id}",
         "",
         f"Commit `{commit}`, checked on the laptop at "
-        f"{dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')} ({platform.system()}; "
-        f"SRIH_BROWSER_CHANNEL={environ.get('SRIH_BROWSER_CHANNEL') or 'not set'}).",
+        f"{dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')} ({platform.system()}; {browser}).",
         f"Scripts: {', '.join(f'`npm run {script}`' for script in scripts)}.",
         f"A pixel differs beyond noise when a colour channel moves by more than {NOISE}. Each sheet shows "
         "laptop | cloud | differences in red.",
