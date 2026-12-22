@@ -43,3 +43,13 @@ description = "A value that is exactly one UUID is a synthetic id, not a secret 
 targetRules = ["generic-api-key"]
 regexTarget = "secret"
 regexes = ['''^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$''']
+
+# The engine repository (22 Dec 2026): the library's MANIFEST.json lists each library file with its
+# SHA-256, and four of those 64-hex-character values trip the generic rule. Only that rule, only that
+# file, and only when the whole value flagged is one SHA-256 digest.
+[[allowlists]]
+description = "A library file hash in library/MANIFEST.json is not a secret"
+targetRules = ["generic-api-key"]
+paths = ['''^library/MANIFEST\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']
