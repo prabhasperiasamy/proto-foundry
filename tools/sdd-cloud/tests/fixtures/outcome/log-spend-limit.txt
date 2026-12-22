@@ -1,0 +1,4 @@
+[agent_stage] stage=implement model=claude-opus-5-5 effort=medium
+spend limit reached · resets Aug 8
+
+Status: failed

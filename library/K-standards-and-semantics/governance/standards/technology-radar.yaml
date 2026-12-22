@@ -1,0 +1,86 @@
+# Technology radar. Owner: architect. Change by ADR and pull request.
+# This stops agents inventing dependencies. Anything not listed is "hold" until an ADR approves it.
+#
+# ring:    adopt (use freely) | trial (use where the plan names it) | hold (do not use) | banned
+# status:  baseline (named in the approved specs) | proposed (suggested here; confirm at G3)
+# version: pinned by the tech lead at G3. "<pin at G3>" means nobody has chosen yet.
+# residency: where the service runs or processes data. Must be an Australian region for
+#            anything that touches hub data (NFR-ARC-02, NFR-AI-01).
+#
+# RING NOTE: "trial" on a backend means its connector is built and tested against a mock. It does not mean
+# the backend may be used live; that is the "release" and "status" in governance/semantics/integration-catalogue.yaml.
+#
+# STATUS: the draft specifications (decision D10) name a custom React and TypeScript web app in place of the
+# model-driven Power App. The frontend and backend entries below stay "proposed" until the client approves
+# that decision (NFR-ARC-03).
+version: 2.7.0
+allowed_azure_regions: [australiaeast, australiasoutheast, australiacentral, australiacentral2]
+
+frontend:
+  - {name: TypeScript (strict mode), ring: adopt, status: proposed, version: "<pin at G3>"}
+  - {name: React, ring: adopt, status: proposed, version: "<pin at G3>"}
+  - {name: "Build tool (for example Vite)", ring: trial, status: proposed, version: "<pin at G3>"}
+  - {name: "Component library (for example Fluent UI React)", ring: trial, status: proposed, version: "<pin at G3>", note: "Chosen so the app feels at home inside Teams; confirm against the design tokens in FS 9.2"}
+  - {name: "MSAL for browser and React (@azure/msal-browser, @azure/msal-react)", ring: adopt, status: proposed, version: "<pin at G3>"}
+  - {name: "Server-state library (for example TanStack Query)", ring: trial, status: proposed, version: "<pin at G3>"}
+  - {name: "Microsoft Teams JavaScript client library", ring: trial, status: proposed, version: "<pin at G3>", note: "Only if the app is also opened as a Teams tab"}
+  - {name: "Unit tests (for example Vitest with React Testing Library)", ring: adopt, status: proposed, version: "<pin at G3>"}
+  - {name: "End-to-end tests (Playwright)", ring: adopt, status: proposed, version: "<pin at G3>"}
+  - {name: "Accessibility checks (axe)", ring: adopt, status: proposed, version: "<pin at G3>"}
+
+backend:
+  - {name: "Service language and runtime", ring: adopt, status: proposed, version: "<choose by ADR: TypeScript on Node.js or C# on .NET>", note: "One language across services keeps the pair productive. TypeScript matches the frontend"}
+  - {name: "Azure hosting for services", ring: trial, status: proposed, version: "<choose by ADR: Container Apps, App Service or Functions>", residency: "<Australian region>"}
+  - {name: Azure API Management, ring: trial, status: proposed, residency: "<Australian region>", note: "Only if the plan needs a gateway"}
+  - {name: Azure Key Vault, ring: adopt, status: proposed, residency: "<Australian region>"}
+  - {name: Managed identities, ring: adopt, status: baseline, note: "NFR-SEC-A06"}
+  - {name: "Azure Monitor and Application Insights with OpenTelemetry", ring: adopt, status: proposed, residency: "<Australian region>"}
+  - {name: "Messaging (Azure Service Bus or Event Grid)", ring: trial, status: proposed, residency: "<Australian region>"}
+  - {name: "Infrastructure as code (Bicep)", ring: adopt, status: proposed}
+
+microsoft_365_and_power_platform:
+  - {name: Microsoft Entra ID, ring: adopt, status: baseline}
+  - {name: Microsoft Graph, ring: adopt, status: baseline, note: "Delegated permissions for mailbox and calendar (NFR-SEC-A07)"}
+  - {name: Dataverse, ring: adopt, status: baseline, residency: "Australia geography (NFR-ARC-02)"}
+  - {name: SharePoint Online, ring: adopt, status: baseline, residency: "Australia (NFR-ARC-02)"}
+  - {name: "Outlook, Teams, OneNote (one-off import), Excel", ring: adopt, status: baseline, note: "NFR-INT-01"}
+  - {name: Power Automate, ring: adopt, status: baseline}
+  - {name: Power BI, ring: adopt, status: baseline}
+  - {name: Copilot Studio, ring: adopt, status: baseline, residency: "<confirm in-region processing for each feature used (NFR-AI-01)>"}
+  - {name: Model-driven Power App and custom pages, ring: hold, status: proposed, note: "Superseded by decision D10. Kept only as the fallback if the client does not approve the custom web app"}
+  - {name: Dynamics 365 applications, ring: trial, status: proposed, note: "Connector built and proven against a mock (CON-19). Live use needs approval under NFR-INT-02"}
+  - {name: Power Pages, ring: trial, status: proposed, note: "A connector reads from an existing site (CON-21). Building portals stays out of scope (FS 1.5)"}
+  - {name: Power Apps, ring: trial, status: proposed, note: "A Power App may call hub actions through CON-20. No functional requirement yet (FS O20)"}
+  - {name: Azure integration services (Logic Apps, Service Bus, API Management), ring: trial, status: proposed, residency: "<Australian region>"}
+  - {name: Microsoft Purview sensitivity labels, ring: adopt, status: baseline, note: "FS-ACC-07"}
+  - {name: Microsoft 365 Copilot and local user agents, ring: trial, status: proposed, note: "The hub's assistant interface is built and tested with a stand-in client (CON-18). Each real assistant needs approval as an AI service (NFR-AI-11, NFR-AI-12)"}
+
+data_and_reporting:
+  - {name: "Operational store for custom services", ring: hold, status: proposed, note: "NFR-ARC-01 allows no store outside the client tenant. A new store needs a baseline change and an ADR"}
+  - {name: "Enterprise data warehouse (client-owned)", ring: trial, status: proposed, note: "Connector built and proven against a mock (CON-24). Live use needs approval under NFR-INT-02"}
+  - {name: "Client database, read-only", ring: trial, status: proposed, note: "Connector built and proven against a mock (CON-25). Live use needs approval under NFR-INT-02"}
+  - {name: "Reporting tools other than Power BI", ring: trial, status: proposed, note: "Connector built and proven against a mock (CON-26). Live use needs approval under NFR-INT-02"}
+
+saas:
+  - {name: "Any third-party SaaS product", ring: trial, status: proposed, note: "A generic connector is built and proven against a mock (CON-23). A real product needs approval under NFR-INT-02, a residency record and a cyber risk assessment"}
+
+ai:
+  - {name: "Microsoft-hosted models through Copilot Studio", ring: adopt, status: baseline, residency: "<confirm>"}
+  - {name: "Any other AI vendor or model", ring: banned, status: baseline, note: "NFR-AI-02, unless the client approves in writing"}
+
+development_tools:   # the full list, with adoption status per harness file, is governance/agentic/harness-tooling-matrix.yaml
+  - {name: "Dev Proxy (Microsoft 365 API simulation)", ring: trial, status: proposed}
+  - {name: "Contract testing (for example Pact) and OpenAPI mock server", ring: trial, status: proposed}
+  - {name: "Mock services for every backend, Microsoft 365 included", ring: adopt, status: proposed, note: "Simulation only; never deployed to a client (NFR-INT-09, NFR-INT-10)"}
+  - {name: "API lint (Spectral)", ring: adopt, status: proposed}
+  - {name: "Load testing (for example k6)", ring: trial, status: proposed}
+  - {name: "Layering rules (dependency-cruiser)", ring: trial, status: proposed, note: "Version 18.9.0 does not support TypeScript 7; choose the TypeScript version with this in mind"}
+  - {name: "ESLint with typescript-eslint, Prettier", ring: adopt, status: proposed}
+
+banned:
+  - {name: "Client secrets, keys or connection strings in browser code", reason: "GTE-SEC-01"}
+  - {name: "Storing tokens in localStorage", reason: "FE-07"}
+  - {name: "Application-wide mailbox or calendar permissions", reason: "NFR-SEC-A07"}
+  - {name: "Unsupported or undocumented Microsoft interfaces", reason: "NFR-ARC-08"}
+  - {name: "Any service or model hosted outside Australia that touches hub data", reason: "NFR-ARC-02, NFR-AI-01"}
+  - {name: "Packages with no licence, or a licence not on the allow list", reason: "SC-22"}

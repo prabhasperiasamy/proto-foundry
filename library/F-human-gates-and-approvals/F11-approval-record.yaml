@@ -1,0 +1,14 @@
+# Copy to governance/approvals/<feature or 'project'>/<GATE>.yaml — created and committed by the human approver.
+gate: G2
+feature: 001-example
+decision: approved            # approved | approved-with-conditions | rejected
+approver: "Full Name"
+approver_github: "github-handle"
+role: product-owner
+date: "2026-12-01"
+conditions: []                # [{text: "...", owner: "...", due: "YYYY-MM-DD"}]
+artifacts:                    # sha256 of each approved file at approval time
+  - path: specs/001-example/spec.md
+    sha256: "<run check_gate.py --hash specs/001-example/spec.md>"
+reviews_considered: [E01]
+notes: ""

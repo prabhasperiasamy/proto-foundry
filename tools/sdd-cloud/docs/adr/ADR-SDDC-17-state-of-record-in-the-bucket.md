@@ -1,0 +1,26 @@
+# ADR-SDDC-17 — The bucket keeps the driver's state of record for phase 6
+
+- **Status:** Accepted, 18 Dec 2026, with the phase 6 plan (G3), by the product owner: "Approve the plan".
+- **Plan decision:** D17
+- **Requirements driving it:** FR-70, FR-71, FR-72, FR-73; SC-11, SC-05
+- **Context:**
+  - **What the cloud has today:** one feature's state at a time, in each run's state archive (FR-16). The driver's full state, `.sdd/state/`, is git-ignored and exists only in the laptop's main checkout.
+  - **Why that is not enough for phase 6:** to start ready features, retry failed runs and run the constitution without the laptop, the cloud must work out `sdd status` for every feature itself.
+- **Options considered:**
+  - **A. Two sources of record, by who holds the feature.**
+    - **The laptop's part:** at each `land` and `sync-base`, the laptop uploads its state as a snapshot, named by the base commit it goes with: `state/<commit>.tar.gz`, then `state/latest.json`, written last.
+    - **The cloud's part:** for a feature the cloud holds (it has a lease), the newest outputs of its run override the snapshot.
+    - **How the cloud uses it:** it rebuilds the base from `base/<commit>.bundle`, unpacks the snapshot, lays the cloud's features over it, and runs the driver's `status --json` with `SDD_CLOUD_JOB=1`.
+    - **Pros:** no new service; the lease already says who holds a feature (ADR-SDDC-03); no driver change.
+    - **Cons:** the snapshot is only as fresh as the last `land` or `sync-base`. A stale snapshot must be refused, not used.
+  - **B. The cloud is the only source of record:** the laptop downloads every feature's state before any local command.
+    - **Cons:** every driver command on the laptop would depend on the bucket. That is a large change to the driver, which is human-owned (`tools/sdd.py`).
+  - **C. Commit the state to a git branch** that both sides push and fetch.
+    - **Cons:** the cloud would need push rights. Pushing is not delegated (DLG-001).
+- **Decision:** A.
+- **Consequences:**
+  - **Snapshot and base agree or nothing starts:** the cloud refuses to start anything when the snapshot's commit is not the commit `base/latest.json` names. `status` says to run `sdd-cloud sync-base`.
+  - **A feature the cloud starts gets a lease before anything else.** Every sdd-cloud command on the laptop copies new leases into `.sdd/cloud/leases/`, so the driver shows the feature as `cloud` (adapter A3, A4) and refuses to start it locally.
+  - **A feature the laptop holds is never in the overlay;** its state is the laptop's.
+- **Reversal:** turn `auto_start` and `retry` off; nothing else reads the snapshots. Delete `state/` with the bucket's lifecycle rule.
+- **Sources:** spec FR-16, FR-70 to FR-73, SC-05, SC-11; plan sections 5.2, 5.3, 9 and 19; ADR-SDDC-03; DLG-001 `not_delegated`.

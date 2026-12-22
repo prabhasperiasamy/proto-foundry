@@ -1,0 +1,23 @@
+# Gitleaks configuration. Enforces security-standard rule SC-13 (no secrets in the repository)
+# and synthetic-data rule SYN-SAF-06 (no real mail domain in test data).
+# STATUS: run locally on sample inputs on 30 Nov 2026 (see README.md in the library folder).
+title = "SRIH secret and test-data rules"
+
+# Keep all of Gitleaks' built-in secret rules, and add ours below.
+[extend]
+useDefault = true
+
+# Test data must use the two simulation domains only. A real government or client mail
+# domain in a fixture means real contact details may have been copied in.
+[[rules]]
+id = "srih-real-mail-domain-in-test-data"
+description = "Real government or client mail domain in test data (SYN-SAF-06)"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*(gov\.au|evoenergy\.com\.au|actewagl\.com\.au)'''
+path = '''(^|/)(data|mocks|fixtures|tests|test|__tests__|e2e|seed|seeds|scenarios)/'''
+tags = ["synthetic-data"]
+
+# The governance documents and specifications name these organisations on purpose, so this one
+# rule skips them. The built-in secret rules still scan every folder.
+[[rules.allowlists]]
+description = "Governance documents and specifications name real organisations on purpose"
+paths = ['''^governance/''', '''^specs/''', '''^docs/''']

@@ -1,0 +1,44 @@
+# Tool permissions by role. Owner: security lead. THE source of truth for tool access.
+# Change here first, then update the copies in the same pull request:
+# .claude/settings.json, .claude/agents/*.md, .github/agents/*.agent.md, governance/prompts/A5-*.md
+version: 2.8.6
+default: deny
+# What "shell: stage_shell" allows. Every stage needs these; nothing else may be run by those roles.
+stage_shell:
+  - "python3 governance/scripts/check_*.py   # the gate, traceability and other read-only checks"
+  - ".specify/scripts/**                     # Spec Kit's own scripts (create the feature folder, check prerequisites)"
+  - "git status | git diff | git log | git rev-parse | shasum   # read-only"
+# Files that are never an agent's to write, whatever a Spec Kit step suggests:
+#   AGENTS.md, CLAUDE.md, .github/**  -> skip the "update agent context" step and say so in the status block.
+#   A CI workflow                      -> write it under pipeline/proposed/ and list it in the pack for a person to install.
+# Any role may write a stop note under governance/stops/ and a hand-off under governance/handoffs/.
+roles:
+  intake-curator:       {stages: [intake], tools: [read, search, edit], edit_paths: ["governance/packs/baseline/**"], shell: stage_shell, network: none}
+  constitution-steward: {stages: [constitution, roadmap, replan], tools: [read, search, edit], edit_paths: ["governance/packs/constitution/**", "docs/roadmap.md"], shell: stage_shell, network: none}
+  spec-author:          {stages: [specify, clarify], tools: [read, search, edit], edit_paths: ["specs/{feature}/**", ".specify/feature.json", "governance/packs/**"], shell: stage_shell, network: none}
+  architect-planner:    {stages: [plan, checklist], tools: [read, search, edit, web], edit_paths: ["specs/{feature}/**", "docs/adr/**", "docs/architecture/**", "governance/packs/**"], shell: stage_shell, network: allowlist}
+  task-planner:         {stages: [tasks], tools: [read, search, edit], edit_paths: ["specs/{feature}/tasks.md", "governance/packs/**"], shell: stage_shell, network: none}
+  reviewer:             {stages: [analyze, review], tools: [read, search, edit], edit_paths: ["specs/{feature}/analysis.md", "specs/{feature}/reviews/**", "governance/packs/constitution/constitution-review.md"], shell: stage_shell, network: none}   # writes only its own report
+  implementer:
+    stages: [implement]
+    tools: [read, search, edit, execute]
+    # Proposed folders (governance/standards/README.md); confirm at G3.
+    edit_paths: ["apps/**", "services/**", "connectors/**", "packages/**", "contracts/**", "solutions/**", "reporting/**", "warehouse/**", "infra/**", "mocks/**", "data/synthetic/**", "scenarios/**", "proxy/**", "tests/**", "docs/architecture/**", "specs/{feature}/tasks.md (tick boxes only)", "specs/{feature}/implementation-notes.md", "pipeline/**", "docs/**", "root build and configuration files the approved plan names (for example package.json, tsconfig.json, .editorconfig, README.md)"]
+    shell_allow: ["the build, test, lint, type-check and scan commands the approved plan or tasks name (for example npm run lint, npm test)", "installing the packages the approved plan names, from the public npm registry (npm install, npm ci)", "python3 governance/scripts/check_*.py", ".specify/scripts/**", "git add", "git commit", "git diff", "git status", "git log", "git rev-parse"]
+    shell_ask: ["git push", "installing a package the approved plan does not name"]   # in an unattended run nobody can answer: do not do it, record it in implementation-notes.md
+    shell_deny: ["git push --force", "git push to main", "history rewrite", "gh pr merge", "gh release", "gh api -X DELETE", "terraform apply or destroy", "kubectl apply or delete", "az deployment", "az create, update or delete", "azd up, deploy or provision", "pac solution import", "sign-in to any tenant (az login, pac auth, m365 login, Connect-MgGraph)", "pipe to shell", "recursive delete of a whole tree", "reading .env files", "--no-verify", "<deploy cmd>"]   # guard_bash.py and settings.json
+    content_deny: ["secrets in any file", "secrets or token storage in apps/web", "Azure regions outside Australia in infrastructure code", "a connector set to live mode"]   # .claude/hooks/guard_content.py
+    connector_modes: [simulated]        # sandbox needs a person; live is never available to an agent
+    tenants: []                         # agents hold no tenant credential; a person runs sandbox mode in the UST tenant
+    network: allowlist
+  convergence-assessor: {stages: [converge], tools: [read, search, edit, execute], edit_paths: ["specs/{feature}/tasks.md (append Convergence phase only)", "specs/{feature}/uat.md", "governance/packs/**"], shell_allow: ["<test cmd>"], network: none}
+  release-handover:     {stages: [release], tools: [read, search, edit], edit_paths: ["governance/packs/**"], shell: stage_shell, network: none}
+  defect-triage:        {stages: [defect], tools: [read, search, edit], edit_paths: ["governance/defects/**"], shell: stage_shell, network: none}
+authority_matrix_ref: governance/agentic/agent-authority-matrix.md   # the same rules, by subject
+agent_inventory_ref: governance/agentic/agent-inventory.yaml          # approved agents, models and servers
+mcp_servers_ref: governance/mcp-allowlist.yaml   # the only list of allowed MCP servers
+limits:
+  max_session_tokens: "<e.g. 2000000>"
+  max_session_cost: "<amount and currency>"
+  max_retries_same_failure: 3
+network_allowlist: ["<package registry>", "<approved docs domains>"]

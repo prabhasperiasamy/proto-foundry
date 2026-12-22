@@ -1,0 +1,26 @@
+# Example variables for sdd-cloud. Copy to tools/sdd-cloud/terraform/owner.tfvars and fill in.
+# owner.tfvars stays out of git (.gitignore): it holds your project's values (spec Q3).
+# Never put a secret value here. Add the credential with gcloud (plan section 7.3).
+#
+#   terraform init -backend-config="bucket=<your Terraform state bucket>"
+#   terraform plan -var-file=owner.tfvars
+
+project_id   = "<your project ID>"
+bucket_name  = "<a new, globally unique bucket name>"
+image_digest = "sha256:<digest printed by the image build>"
+
+# Retention: the plan sets no numbers. The zeros below are placeholders that the checks refuse,
+# so terraform stops until you choose.
+noncurrent_days      = 0 # days an overwritten object version is kept
+run_retention_days   = 0 # days a run's inputs and outputs are kept
+event_retention_days = 0 # days events are kept
+log_retention_days   = 0 # days the regional log bucket keeps the jobs' and builds' logs
+image_keep           = 0 # newest images kept in the repository
+
+# Optional, with their defaults:
+# region           = "australia-southeast1"
+# secondary_region = "australia-southeast2"
+# auth_mode        = "api_key"    # api_key, oauth_token or vertex
+# create_jobs      = true         # false for the first apply if the job needs its secret's value first
+# labels           = {}
+# protect_jobs     = true         # false only to tear everything down (docs/runbook.md, section 7)

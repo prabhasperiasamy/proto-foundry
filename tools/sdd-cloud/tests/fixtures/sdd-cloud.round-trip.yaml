@@ -1,0 +1,12 @@
+# sdd-cloud.yaml for the round-trip test's temporary repository (tasks T017). Synthetic.
+base_branch: base
+driver: tools/sdd.py
+manifest: features.yml
+region: australia-southeast1
+driver_inputs: [features.yml]
+snapshot_exclude: [test-results/]
+worktree_ignored_keep: [.specify/feature.json, .specify/workflows/runs/, .sdd-verify/]
+stage_classes:
+  heavy: [implement, convergence, "revise:pr", "retry:implement", "retry:verify", "retry:fix", "retry:converge"]
+  light: [constitution, replan, intake, specify, plan, tasks, "revise:spec", "revise:plan", "revise:tasks", finish]
+laptop_only: ["test:e2e:shots-*"]

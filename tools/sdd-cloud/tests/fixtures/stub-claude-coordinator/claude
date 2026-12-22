@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Stand-in for Claude Code in the coordinator job's tests (tasks T048). It never reaches Anthropic.
+
+It records what the job gave it in STUB_CLAUDE_LOG (one JSON line: its arguments, its folder, which
+credential variables it had, whether the gate's review pack and the feature's worktree were there),
+then prints the text in the file STUB_DRAFT and exits with STUB_EXIT (default 0).
+"""
+import json
+import os
+import sys
+from pathlib import Path
+
+CREDENTIALS = ("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_VERTEX", "ANTHROPIC_AUTH_TOKEN",
+               "CLAUDE_CODE_USE_BEDROCK")
+
+folder = Path.cwd()
+record = {
+    "args": sys.argv[1:],
+    "cwd": str(folder),
+    "credentials": [name for name in CREDENTIALS if os.environ.get(name)],
+    "review_pack": (folder / os.environ.get("STUB_REVIEW_PACK", "-")).is_file(),
+    "worktree": (folder / os.environ.get("STUB_WORKTREE", "-")).is_dir(),
+}
+if os.environ.get("STUB_CLAUDE_LOG"):
+    with open(os.environ["STUB_CLAUDE_LOG"], "a") as log:
+        log.write(json.dumps(record) + "\n")
+if os.environ.get("STUB_DRAFT"):
+    print(Path(os.environ["STUB_DRAFT"]).read_text(), end="")
+sys.exit(int(os.environ.get("STUB_EXIT", "0")))

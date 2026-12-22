@@ -1,0 +1,5 @@
+[agent_stage] stage=plan model=claude-opus-5-5 effort=medium
+STAGE PRODUCED NOTHING: /speckit.plan finished without writing plan.md.
+Fix the cause, then: sdd retry F-900
+
+Status: failed

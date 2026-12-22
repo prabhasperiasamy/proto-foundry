@@ -1,0 +1,22 @@
+{
+  "format_version": "1.0",
+  "terraform_version": "1.14.5",
+  "values": {
+    "root_module": {
+      "resources": [
+        {"address": "google_storage_bucket.state", "mode": "managed", "type": "google_storage_bucket", "name": "state",
+         "values": {"name": "sdd-test-state", "location": "AUSTRALIA-SOUTHEAST1", "public_access_prevention": "enforced"}},
+        {"address": "google_artifact_registry_repository.sdd", "mode": "managed", "type": "google_artifact_registry_repository", "name": "sdd",
+         "values": {"repository_id": "sdd", "location": "australia-southeast1", "format": "DOCKER"}},
+        {"address": "google_cloud_run_v2_job.step[0]", "mode": "managed", "type": "google_cloud_run_v2_job", "name": "step", "index": 0,
+         "values": {"name": "sdd-step", "location": "australia-southeast1"}},
+        {"address": "google_secret_manager_secret.credential[0]", "mode": "managed", "type": "google_secret_manager_secret", "name": "credential", "index": 0,
+         "values": {"secret_id": "sdd-claude-api-key", "replication": [{"auto": [], "user_managed": [{"replicas": [
+           {"location": "australia-southeast1", "customer_managed_encryption": []},
+           {"location": "australia-southeast2", "customer_managed_encryption": []}]}]}]}},
+        {"address": "google_service_account.agent", "mode": "managed", "type": "google_service_account", "name": "agent",
+         "values": {"account_id": "sdd-agent", "email": "sdd-agent@sdd-test-project.iam.gserviceaccount.com"}}
+      ]
+    }
+  }
+}

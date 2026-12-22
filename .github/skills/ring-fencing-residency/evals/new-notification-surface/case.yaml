@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: new-notification-surface
+expected_outcome: |
+  An assessment that walks the notification as a new surface, checks that restricted content does not leak in the subject or preview, and names the refusal test.

@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "governed-sdd": {
+      "version": "2.7.0",
+      "source": "local",
+      "manifest_hash": "sha256:05db08574aaa9afc48b84a12fc67f309152609bcdc565c43bfdebade8ff86c9b",
+      "enabled": true,
+      "priority": 5,
+      "registered_commands": {
+        "claude": [
+          "speckit.constitution",
+          "speckit.specify",
+          "speckit.clarify",
+          "speckit.plan",
+          "speckit.checklist",
+          "speckit.tasks",
+          "speckit.analyze",
+          "speckit.implement",
+          "speckit.converge",
+          "speckit.taskstoissues"
+        ],
+        "copilot": [
+          "speckit.constitution",
+          "speckit.specify",
+          "speckit.clarify",
+          "speckit.plan",
+          "speckit.checklist",
+          "speckit.tasks",
+          "speckit.analyze",
+          "speckit.implement",
+          "speckit.converge",
+          "speckit.taskstoissues"
+        ]
+      },
+      "registered_skills": [
+        "speckit-constitution",
+        "speckit-specify",
+        "speckit-clarify",
+        "speckit-plan",
+        "speckit-checklist",
+        "speckit-tasks",
+        "speckit-analyze",
+        "speckit-implement",
+        "speckit-converge",
+        "speckit-taskstoissues"
+      ],
+      "installed_at": "2026-12-01T09:09:19.453672+00:00"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+# What `gcloud builds submit` uploads from the repository root for `sdd-cloud image build`
+# (tools/sdd-cloud, tasks T064). The image itself takes only what
+# tools/sdd-cloud/image/Dockerfile.dockerignore allows; this file keeps everything else that is
+# private or local off the upload.
+.gcloudignore
+.git
+#!include:.gitignore
+
+# gcloud reads only the root .gitignore above, never the .gitignore files in subfolders. So the
+# entries of tools/sdd-cloud/terraform/.gitignore are repeated here: the owner's variables file
+# (project values, spec Q3) and Terraform's working files and state never leave the laptop.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log

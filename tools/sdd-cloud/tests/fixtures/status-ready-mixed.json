@@ -1,0 +1,7 @@
+[
+  {"id": "F-911", "wave": "W2", "risk": "low", "status": "ready", "detail": "", "title": "Probe feature, ready"},
+  {"id": "F-912", "wave": "W2", "risk": "low", "status": "ready", "detail": "", "title": "Probe feature, ready but on hold"},
+  {"id": "F-913", "wave": "W2", "risk": "medium", "status": "blocked", "detail": "needs F-911", "title": "Probe feature, blocked"},
+  {"id": "F-914", "wave": "W2", "risk": "medium", "status": "ready", "detail": "", "title": "Probe feature, ready but run refuses it"},
+  {"id": "F-915", "wave": "W2", "risk": "high", "status": "awaiting", "detail": "spec", "title": "Probe feature, awaiting its spec gate"}
+]

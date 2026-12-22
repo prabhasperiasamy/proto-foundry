@@ -1,0 +1,10 @@
+# A region outside Australia (spec NFR-05).
+base_branch: chore/sample-base
+driver: tools/sdd.py
+manifest: features.yml
+region: us-central1
+driver_inputs: [features.yml]
+worktree_ignored_keep: [.specify/feature.json]
+stage_classes:
+  heavy: [implement]
+  light: [specify]

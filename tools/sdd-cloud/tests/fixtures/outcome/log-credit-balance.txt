@@ -1,0 +1,5 @@
+[agent_stage] stage=review:spec model=claude-sonnet-5-5 effort=medium
+Credit balance is too low
+  ▸  shell …
+
+Status: failed

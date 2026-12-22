@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: webhook-threats
+expected_outcome: |
+  A table of threats per trust boundary with a control and a test for each, including replay and spoofing, with no threat marked accepted.

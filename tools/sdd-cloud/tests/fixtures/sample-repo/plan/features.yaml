@@ -1,0 +1,8 @@
+# The sample repository's feature manifest (tasks T053). Synthetic.
+defaults:
+  base_branch: trunk
+  gate_policy: {medium: [spec, plan, tasks, convergence, pr]}
+features:
+  - id: F-900
+    title: Probe feature
+    description: A synthetic probe feature for the sdd-cloud portability test.

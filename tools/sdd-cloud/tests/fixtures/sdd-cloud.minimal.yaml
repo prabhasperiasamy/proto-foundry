@@ -1,0 +1,10 @@
+# Only the required keys of sdd-cloud.yaml; every other key takes its default.
+base_branch: chore/sample-base
+driver: tools/sdd.py
+manifest: features.yml
+region: australia-southeast1
+driver_inputs: [features.yml, tools/]
+worktree_ignored_keep: [.specify/feature.json]
+stage_classes:
+  heavy: [implement]
+  light: [specify]

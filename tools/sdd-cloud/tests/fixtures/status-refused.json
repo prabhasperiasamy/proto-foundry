@@ -1,0 +1,9 @@
+[
+  {"id": "F-911", "wave": "W1", "risk": "low", "status": "awaiting", "detail": "plan", "title": "Probe feature, waiting at the plan gate"},
+  {"id": "F-912", "wave": "W1", "risk": "low", "status": "done", "detail": "ready to merge", "title": "Probe feature, done"},
+  {"id": "F-913", "wave": "W1", "risk": "low", "status": "closed", "detail": "", "title": "Probe feature, closed"},
+  {"id": "F-914", "wave": "W1", "risk": "low", "status": "cloud", "detail": "held F-914-20261208T000000-ab12", "title": "Probe feature, held by the cloud"},
+  {"id": "F-915", "wave": "W2", "risk": "low", "status": "running", "detail": "implement", "title": "Probe feature, running"},
+  {"id": "F-916", "wave": "W2", "risk": "low", "status": "blocked", "detail": "needs constitution", "title": "Probe feature, blocked"},
+  {"id": "F-917", "wave": "W2", "risk": "low", "status": "replanning", "detail": "starting", "title": "Probe feature, replanning"}
+]

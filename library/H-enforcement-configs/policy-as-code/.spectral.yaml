@@ -1,0 +1,68 @@
+# Spectral ruleset for API contracts. Enforces api-contract-standard rules API-05 to API-09.
+# API-04 (naming) has no rule here yet; reviewers check it.
+# STATUS: run locally on sample inputs on 30 Nov 2026 (see README.md in the library folder).
+extends: ["spectral:oas"]
+
+rules:
+  # API-09: every field carries its data class, so a connector can filter by class.
+  # "Field" means a property that holds a value: a string, number, boolean or integer, at any depth.
+  srih-property-has-data-class:
+    description: "Every schema field must carry x-data-class (API-09)."
+    severity: error
+    given: "$..properties[?(@ && (@.type == 'string' || @.type == 'number' || @.type == 'integer' || @.type == 'boolean'))]"
+    then:
+      - field: x-data-class
+        function: defined
+      - field: x-data-class
+        function: enumeration
+        functionOptions:
+          values: [public, general, general-personal, opinion, sensitive, restricted, security]
+
+  # API-06: every error response has a body, and the body uses the problem-details format.
+  srih-errors-have-a-body:
+    description: "Error responses must describe their body (API-06)."
+    severity: error
+    given: "$.paths[*][*].responses[?(@property >= '400' && @property < '600')]"
+    then:
+      field: content
+      function: defined
+  srih-errors-use-problem-details:
+    description: "Error responses must offer application/problem+json (API-06)."
+    severity: error
+    given: "$.paths[*][*].responses[?(@property >= '400' && @property < '600')].content"
+    then:
+      field: "application/problem+json"
+      function: defined
+
+  # API-05: every operation says how it is secured. An empty list means "no security" and is not allowed.
+  srih-operation-declares-security:
+    description: "Every operation must declare a security requirement (API-05)."
+    severity: error
+    given: "$.paths[*][get,put,post,patch,delete]"
+    then:
+      field: security
+      function: schema
+      functionOptions:
+        schema: {type: array, minItems: 1}
+
+  # API-07: a list operation states a maximum page size.
+  srih-page-size-has-maximum:
+    description: "A pageSize parameter must set a maximum (API-07)."
+    severity: warn
+    given: "$..parameters[?(@.name == 'pageSize')].schema"
+    then:
+      field: maximum
+      function: defined
+
+  # API-08: write operations accept an idempotency key.
+  srih-writes-accept-idempotency-key:
+    description: "POST operations should accept an Idempotency-Key header (API-08)."
+    severity: warn
+    given: "$.paths[*].post"
+    then:
+      field: parameters
+      function: schema
+      functionOptions:
+        schema:
+          type: array
+          contains: {type: object, properties: {name: {const: Idempotency-Key}, in: {const: header}}, required: [name, in]}

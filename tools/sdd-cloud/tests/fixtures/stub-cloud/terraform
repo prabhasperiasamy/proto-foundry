@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Stand-in for terraform in the image build tests (tasks T063). It never reaches Google Cloud.
+
+Each call is written as one JSON line to the file in STUB_CLOUD_LOG. `plan` prints a plan summary;
+any other command fails, so a test sees it in the log and in the exit code.
+"""
+import json
+import os
+import sys
+
+args = sys.argv[1:]
+with open(os.environ["STUB_CLOUD_LOG"], "a") as log:
+    log.write(json.dumps({"tool": "terraform", "args": args, "cwd": os.getcwd()}) + "\n")
+
+if args[:1] == ["plan"]:
+    print("Plan: 0 to add, 1 to change, 0 to destroy. (stub)")
+else:
+    print(f"stub terraform: unexpected call {args}", file=sys.stderr)
+    sys.exit(2)

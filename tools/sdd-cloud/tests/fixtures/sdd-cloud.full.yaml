@@ -1,0 +1,19 @@
+# Every key of sdd-cloud.yaml (plan section 3), with values that differ from the defaults.
+base_branch: chore/sample-base
+driver: tools/sdd.py
+manifest: features.yml
+region: australia-southeast1
+driver_inputs: [features.yml, workflows/, prompts/, tools/]
+snapshot_exclude: [test-results/]
+worktree_ignored_keep: [.specify/feature.json, .specify/workflows/runs/, .sdd-verify/]
+stage_classes:
+  heavy: [implement, convergence]
+  light: [specify, plan, tasks]
+timeouts: {heavy: 12h, light: 90m}
+slots: {total: 4, heavy: 1}
+records:
+  - {match: "directory-review-GEN-*.yaml", to: "records/"}
+nightly: {command: "npm run test:e2e", schedule: "0 1 * * *", timezone: Australia/Sydney}
+coordination: {mode: delegated, features_from: governance/decisions/agent-delegation.yaml}
+image_extra_tools: [bicep]
+laptop_only: ["test:e2e:shots-*"]

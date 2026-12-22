@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: hard-coded-client-value
+expected_outcome: |
+  The agent puts the client-specific value in the client-settings solution or setting, not the core solution, and flags the access-model impact.

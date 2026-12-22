@@ -1,0 +1,96 @@
+schema_version: "1.0"
+workflow:
+  id: "sdd-revise"
+  name: "Apply reviewer feedback to a stage's artifacts"
+  version: "1.1.0"
+  description: >-
+    Run by `sdd advance` when a human rejects a gate with feedback. Edits the
+    existing artifacts in place (it does not regenerate them), then the driver
+    resumes the main run, which re-opens the same gate for another review.
+    A rejected pr gate with tasks still open also builds them, in build rounds,
+    before the review runs again.
+
+requires:
+  speckit_version: ">=0.12.0"
+
+inputs:
+  feature_id:    { type: string, required: true }
+  gate:          { type: string, required: true }
+  feedback_file: { type: string, required: true }
+  integration:   { type: string, default: "auto" }
+  test_cmd:      { type: string, default: "" }
+
+steps:
+  - id: apply
+    type: prompt
+    integration: "{{ inputs.integration }}"
+    prompt: >-
+      Feature {{ inputs.feature_id }}. Gate under review: {{ inputs.gate }}.
+      Reviewer feedback is in {{ inputs.feedback_file }}.
+      Follow prompts/apply-feedback.md (in the repository root, not under governance/).
+      Then run the list for this gate's stage in prompts/author-self-check.md (same folder)
+      and fix what it finds, so the next review has nothing left to raise.
+
+  # At the pr gate every open task was approved earlier (at the tasks or convergence gate), so it
+  # may be built here without another gate. The rounds work as in sdd-feature-governed.yml: at
+  # most 5, ending early when every task is ticked or a round ticks none. This workflow has no gate.
+  - id: open-tasks-left
+    type: shell
+    continue_on_error: true
+    run: 'python3 "$SDD_HOME/tools/sdd.py" open-tasks {{ inputs.feature_id }}'
+
+  - id: build-open-tasks
+    type: if
+    condition: "{{ inputs.gate == 'pr' and steps.open-tasks-left.output.exit_code != 0 }}"
+    then:
+      - id: build-rounds-r
+        type: do-while
+        max_iterations: 5
+        condition: "{{ steps.another-round-r.output.exit_code == 0 }}"
+        steps:
+          - id: implement-r
+            command: speckit.implement
+            integration: "{{ inputs.integration }}"
+            input:
+              args: >-
+                Feature {{ inputs.feature_id }}. Follow prompts/implement-guardrails.md (in the repository root, not under governance/).
+                If asked whether to proceed with incomplete checklists, answer yes: any
+                open items were reviewed and accepted at the human gate.
+                Before you finish, run the implement list in prompts/author-self-check.md (in the repository root, not under governance/) and fix what it finds.
+
+          - id: verify-r
+            type: shell
+            continue_on_error: true
+            timeout: 3600
+            run: >-
+              mkdir -p .sdd-verify &&
+              ( {{ inputs.test_cmd | default('true') }} ) > .sdd-verify/verify.log 2>&1;
+              rc=$?; echo $rc > .sdd-verify/verify.exit; exit $rc
+
+          - id: repair-r
+            type: if
+            condition: "{{ steps.verify-r.output.exit_code != 0 }}"
+            then:
+              - id: fix-r
+                type: prompt
+                integration: "{{ inputs.integration }}"
+                prompt: "Feature {{ inputs.feature_id }}. Verification failed. Follow prompts/fix-failures.md (in the repository root, not under governance/)."
+              - id: reverify-r
+                type: shell
+                continue_on_error: true
+                timeout: 3600
+                run: >-
+                  mkdir -p .sdd-verify &&
+                  ( {{ inputs.test_cmd | default('true') }} ) > .sdd-verify/verify.log 2>&1;
+                  rc=$?; echo $rc > .sdd-verify/verify.exit; exit $rc
+
+          - id: another-round-r
+            type: shell
+            continue_on_error: true
+            run: 'python3 "$SDD_HOME/tools/sdd.py" another-round {{ inputs.feature_id }}'
+
+  # The artifacts just changed, so the earlier independent review no longer describes them.
+  - id: review-again
+    type: prompt
+    integration: "{{ inputs.integration }}"
+    prompt: "Independent review for the {{ inputs.gate }} gate of feature {{ inputs.feature_id }}. Follow prompts/independent-review.md (in the repository root, not under governance/)."

@@ -1,0 +1,431 @@
+diff --git a/sdd-cloud.yaml b/sdd-cloud.yaml
+index 44381cb..e902ac8 100644
+--- a/sdd-cloud.yaml
++++ b/sdd-cloud.yaml
+@@ -19,6 +19,10 @@ stage_classes:
+     - "revise:convergence"
+     - "revise:pr"
+     - "retry:build"                  # sdd-feature.yml's build loop
++    - "retry:build-rounds"           # sdd-feature-governed.yml's build rounds; a step that fails in
++    - "retry:another-round"          # the second or a later round retries its whole loop
++    - "retry:build-rounds-2"
++    - "retry:another-round-2"
+     - "retry:implement"
+     - "retry:verify"
+     - "retry:repair"
+diff --git a/tools/sdd.py b/tools/sdd.py
+index d9cf7e3..b78ed97 100755
+--- a/tools/sdd.py
++++ b/tools/sdd.py
+@@ -24,7 +24,7 @@ Approval model
+   re-executes exactly that step. A decision is a JSON file in .sdd/approvals/<id>/<gate>.json,
+   so any channel (this CLI, a CI job on a PR review, a chat bot) can approve by writing one.
+ 
+-`gate`, `finish` and `open-tasks` use only the standard library (they run inside the
++`gate`, `finish`, `open-tasks` and `another-round` use only the standard library (they run inside the
+ workflows under plain python3). Every other command needs PyYAML: run via `uv run`.
+ """
+ from __future__ import annotations
+@@ -432,6 +432,28 @@ def task_counts(text: str) -> tuple[int, int]:
+     return sum(1 for i in items if i.strip()), len(items)
+ 
+ 
++def open_task_ids(text: str) -> list[str]:
++    return re.findall(r"^\s*[-*]\s*\[ \]\s*(T\d+)", text, re.M)
++
++
++# Build rounds (workflows/sdd-feature-governed.yml, sdd-revise.yml): implement, verify and repair repeat
++# while tasks are open. `another-round` writes one line per round here, and the review packs show them.
++ROUNDS_LOG = Path(".sdd-verify") / "build-rounds.log"
++ANOTHER_ROUND = "another round"
++
++
++def build_rounds_section(wt: Path) -> list[str]:
++    """The build-round log for a review pack, and whether the last build stopped at its round limit."""
++    lines = read(wt / ROUNDS_LOG).splitlines()
++    if not lines:
++        return []
++    out = ["## Build rounds", "```", *lines[-12:], "```"]
++    if lines[-1].endswith(ANOTHER_ROUND):
++        # The last round asked for another, yet the run reached a gate: the loop hit max_iterations.
++        out.append("The last build stopped at its round limit with tasks still open.")
++    return out + [""]
++
++
+ def critical_count(text: str) -> int:
+     m = re.search(r"critical issues? count\W+(\d+)", text, re.I)
+     if m:
+@@ -561,8 +583,17 @@ def build_pack(fid: str, gate: str, wt: Path, s: dict) -> tuple[str, list[str]]:
+             elif gate == "convergence":
+                 done, total = task_counts(tasks)
+                 added = tasks[tasks.lower().find("convergence"):] if "convergence" in tasks.lower() else ""
+-                blocking.append(f"converge appended tasks ({total - done} open): a person must approve them before they are built")
+-                out += ["Approving re-records gate G4 for the changed tasks.md; one more implement round then runs.", "",
++                approved = read(SDD / "approvals" / fid / "tasks.approved.md")
++                if approved:
++                    # The gate stops for any open task, so say which ones the build rounds left behind.
++                    left = len(set(open_task_ids(tasks)) & set(re.findall(r"\bT\d+\b", approved)))
++                    blocking.append(f"{total - done} task(s) open ({left} approved at the tasks gate that the build rounds "
++                                    f"did not finish, {total - done - left} added by converge): a person must approve "
++                                    "them before they are built")
++                else:
++                    blocking.append(f"converge appended tasks ({total - done} open): a person must approve them before they are built")
++                out += ["Approving re-records gate G4 for the changed tasks.md; round 2 then builds the open tasks, "
++                        "in build rounds.", "", *build_rounds_section(wt),
+                         "## Tasks appended by converge", "```", *added.splitlines()[:60], "```", ""]
+             elif gate == "pr":
+                 if governed.enabled(wt):
+@@ -578,7 +609,8 @@ def build_pack(fid: str, gate: str, wt: Path, s: dict) -> tuple[str, list[str]]:
+                 rounds = len(re.findall(r"^##\s+Phase\s+\d+:\s+Convergence", tasks, re.M | re.I))
+                 if total == 0 or done < total:
+                     blocking.append(f"{total - done} of {total} tasks not ticked (converge/implement did not settle)")
+-                out += [f"## Tasks: {done}/{total} done; convergence rounds appended: {rounds}", ""]
++                out += [f"## Tasks: {done}/{total} done; convergence rounds appended: {rounds}", "",
++                        *build_rounds_section(wt)]
+         if gate == "pr":
+             rc = read(wt / ".sdd-verify" / "verify.exit").strip()
+             if rc != "0":
+@@ -692,6 +724,33 @@ def cmd_open_tasks(a) -> int:
+     return 0 if total and done == total else 1
+ 
+ 
++def cmd_another_round(a) -> int:
++    """Exit 0 when another build round should run, 1 when the build stops. Loop condition for the
++    governed build rounds. Another round runs only while tasks are open and the round that just
++    ended ticked at least one, so a stuck build stops and a person sees it at the next gate.
++    The log is also the memory: each round compares its count with the last line written."""
++    wt = Path.cwd()
++    fd = feature_dir(wt, load_state(a.id).get("number"))
++    done, total = task_counts(read(fd / "tasks.md")) if fd else (0, 0)
++    lines = read(wt / ROUNDS_LOG).splitlines()
++    earlier = re.search(r"tasks (\d+)/\d+ done", lines[-1]) if lines else None
++    ticked = done - (int(earlier.group(1)) if earlier else 0)
++    if not total:
++        verdict = "stop: tasks.md has no tasks"
++    elif done == total:
++        verdict = "stop: every task is ticked"
++    elif ticked <= 0:
++        verdict = "stop: this round ticked no task"
++    else:
++        verdict = ANOTHER_ROUND
++    line = f"{now()} round {len(lines) + 1}: ticked {ticked}, tasks {done}/{total} done -> {verdict}"
++    (wt / ROUNDS_LOG).parent.mkdir(parents=True, exist_ok=True)
++    with open(wt / ROUNDS_LOG, "a") as log:
++        log.write(line + "\n")
++    print(line)
++    return 0 if verdict == ANOTHER_ROUND else 1
++
++
+ # --------------------------------------------------------------------------- run launching
+ def launch(fid: str, workflow: str, inputs: dict, extra: dict) -> None:
+     """Create the worktree + branch for a run and start its workflow (stops at the first open gate)."""
+@@ -1117,7 +1176,9 @@ def revise(fid: str, gate: str, comment: str) -> int:
+     audit("revise_start", fid, gate=gate, feedback=str(fb.relative_to(wt)))
+     cmd = ["specify", "workflow", "run", str(ROOT / "workflows/sdd-revise.yml"),
+            "-i", f"feature_id={fid}", "-i", f"gate={gate}", "-i", f"feedback_file={fb.relative_to(wt)}",
+-           "-i", f"integration={integration_for(fdef(fid), _CTX['defaults'])}"]
++           "-i", f"integration={integration_for(fdef(fid), _CTX['defaults'])}",
++           # a rejected pr gate with open tasks builds them, and each build round runs the tests
++           "-i", f"test_cmd={fdef(fid).get('test_cmd', _CTX['defaults'].get('test_cmd', ''))}"]
+     rc = run_logged(cmd, wt, child_env(fid, s), SDD / "logs" / f"{fid}.log")
+     audit("revise_done", fid, gate=gate, rc=rc)
+     return rc
+@@ -1533,6 +1594,8 @@ def main() -> int:
+     p.add_argument("id")
+     p = add("open-tasks", cmd_open_tasks, "[workflow] exit 1 while tasks.md still has unticked tasks")
+     p.add_argument("id")
++    p = add("another-round", cmd_another_round, "[workflow] exit 0 when another build round should run")
++    p.add_argument("id")
+ 
+     a = ap.parse_args()
+     return a.fn(a) or 0
+diff --git a/workflows/sdd-feature-governed.yml b/workflows/sdd-feature-governed.yml
+index 1013d1b..1710460 100644
+--- a/workflows/sdd-feature-governed.yml
++++ b/workflows/sdd-feature-governed.yml
+@@ -2,12 +2,13 @@ schema_version: "1.0"
+ workflow:
+   id: "sdd-feature-governed"
+   name: "Step 2 (governed): feature phase with library gates G2 to G5"
+-  version: "2.0.0"
++  version: "2.1.0"
+   description: >-
+     Spec Kit's per-feature loop, in order:
+     specify -> clarify -> [spec gate] -> plan -> checklist -> [plan gate] -> tasks
+-    -> analyze -> [tasks gate] -> (implement -> verify -> converge, repeated until
+-    converge appends no work) -> [pr gate] -> commit.
++    -> analyze -> [tasks gate] -> (implement -> verify -> repair, repeated in build
++    rounds while tasks are open) -> converge -> [convergence gate] -> (build rounds
++    again for the tasks approved there) -> converge -> [pr gate] -> commit.
+     Replanning (step 3) is a separate workflow that runs after the feature merges.
+     Gates are shell steps backed by approval files (tools/sdd.py), not the native
+     `gate` step. Keep every gate at the TOP LEVEL: the engine resumes top-level
+@@ -145,43 +146,68 @@ steps:
+ 
+   # ---- Implementation + validation ----------------------------------------
+   # Governed variant. The library binds the tasks approval (G4) to the content of tasks.md, so
+-  # tasks that converge appends must be approved by a person before they are built. Round 1 runs
+-  # at the top level; the convergence gate passes by itself when converge added nothing; round 2
+-  # runs only if tasks are still open. Anything left after round 2 is shown at the pr gate.
+-  - id: implement
+-    command: speckit.implement
+-    integration: "{{ inputs.integration }}"
+-    input:
+-      args: >-
+-        Feature {{ inputs.feature_id }}. Follow prompts/implement-guardrails.md (in the repository root, not under governance/).
+-        If asked whether to proceed with incomplete checklists, answer yes: any
+-        open items were reviewed and accepted at the human gate.
+-        Before you finish, run the implement list in prompts/author-self-check.md (in the repository root, not under governance/) and fix what it finds.
+-
+-  - id: verify
+-    type: shell
+-    continue_on_error: true
+-    run: >-
+-      mkdir -p .sdd-verify &&
+-      ( {{ inputs.test_cmd | default('true') }} ) > .sdd-verify/verify.log 2>&1;
+-      rc=$?; echo $rc > .sdd-verify/verify.exit; exit $rc
+-
+-  - id: repair
+-    type: if
+-    condition: "{{ steps.verify.output.exit_code != 0 }}"
+-    then:
+-      - id: fix
+-        type: prompt
++  # tasks that converge appends must be approved by a person before they are built. That is why
++  # converge runs after the build rounds, never inside them: a loop holds no gate, because the
++  # engine resumes a nested step by re-running its parent's whole body, and the driver sees a
++  # waiting gate only in a top-level step named gate-<name>.
++  #
++  # A build round is implement, verify and repair. Rounds repeat while tasks are open, at most 5
++  # times. `sdd another-round` ends the loop early when every task is ticked or when a round
++  # ticked no task, so a stuck build reaches a person at the next gate instead of looping. Each
++  # round adds a line to .sdd-verify/build-rounds.log, which the review packs show.
++  #
++  # The convergence gate passes by itself when every task is ticked. Otherwise a person approves
++  # the open tasks (those converge added, and any the rounds left) and round 2 builds them, in
++  # rounds again. Anything left after round 2 is shown at the pr gate.
++  #
++  # verify and reverify set a timeout: without one the engine stops a shell step after 300 s,
++  # and the full test command takes longer than that.
++  - id: build-rounds
++    type: do-while
++    max_iterations: 5
++    condition: "{{ steps.another-round.output.exit_code == 0 }}"
++    steps:
++      - id: implement
++        command: speckit.implement
+         integration: "{{ inputs.integration }}"
+-        prompt: "Feature {{ inputs.feature_id }}. Verification failed. Follow prompts/fix-failures.md (in the repository root, not under governance/)."
+-      - id: reverify
++        input:
++          args: >-
++            Feature {{ inputs.feature_id }}. Follow prompts/implement-guardrails.md (in the repository root, not under governance/).
++            If asked whether to proceed with incomplete checklists, answer yes: any
++            open items were reviewed and accepted at the human gate.
++            Before you finish, run the implement list in prompts/author-self-check.md (in the repository root, not under governance/) and fix what it finds.
++
++      - id: verify
+         type: shell
+         continue_on_error: true
++        timeout: 3600
+         run: >-
+           mkdir -p .sdd-verify &&
+           ( {{ inputs.test_cmd | default('true') }} ) > .sdd-verify/verify.log 2>&1;
+           rc=$?; echo $rc > .sdd-verify/verify.exit; exit $rc
+ 
++      - id: repair
++        type: if
++        condition: "{{ steps.verify.output.exit_code != 0 }}"
++        then:
++          - id: fix
++            type: prompt
++            integration: "{{ inputs.integration }}"
++            prompt: "Feature {{ inputs.feature_id }}. Verification failed. Follow prompts/fix-failures.md (in the repository root, not under governance/)."
++          - id: reverify
++            type: shell
++            continue_on_error: true
++            timeout: 3600
++            run: >-
++              mkdir -p .sdd-verify &&
++              ( {{ inputs.test_cmd | default('true') }} ) > .sdd-verify/verify.log 2>&1;
++              rc=$?; echo $rc > .sdd-verify/verify.exit; exit $rc
++
++      - id: another-round
++        type: shell
++        continue_on_error: true
++        run: 'python3 "$SDD_HOME/tools/sdd.py" another-round {{ inputs.feature_id }}'
++
+   - id: converge
+     command: speckit.converge
+     integration: "{{ inputs.integration }}"
+@@ -201,40 +227,52 @@ steps:
+     type: if
+     condition: "{{ steps.round2-needed.output.exit_code != 0 }}"
+     then:
+-      - id: implement-2
+-        command: speckit.implement
+-        integration: "{{ inputs.integration }}"
+-        input:
+-          args: >-
+-            Feature {{ inputs.feature_id }}. Follow prompts/implement-guardrails.md (in the repository root, not under governance/).
+-            If asked whether to proceed with incomplete checklists, answer yes: any
+-            open items were reviewed and accepted at the human gate.
+-            Before you finish, run the implement list in prompts/author-self-check.md (in the repository root, not under governance/) and fix what it finds.
+-
+-      - id: verify-2
+-        type: shell
+-        continue_on_error: true
+-        run: >-
+-          mkdir -p .sdd-verify &&
+-          ( {{ inputs.test_cmd | default('true') }} ) > .sdd-verify/verify.log 2>&1;
+-          rc=$?; echo $rc > .sdd-verify/verify.exit; exit $rc
+-
+-      - id: repair-2
+-        type: if
+-        condition: "{{ steps.verify-2.output.exit_code != 0 }}"
+-        then:
+-          - id: fix-2
+-            type: prompt
++      - id: build-rounds-2
++        type: do-while
++        max_iterations: 5
++        condition: "{{ steps.another-round-2.output.exit_code == 0 }}"
++        steps:
++          - id: implement-2
++            command: speckit.implement
+             integration: "{{ inputs.integration }}"
+-            prompt: "Feature {{ inputs.feature_id }}. Verification failed. Follow prompts/fix-failures.md (in the repository root, not under governance/)."
+-          - id: reverify-2
++            input:
++              args: >-
++                Feature {{ inputs.feature_id }}. Follow prompts/implement-guardrails.md (in the repository root, not under governance/).
++                If asked whether to proceed with incomplete checklists, answer yes: any
++                open items were reviewed and accepted at the human gate.
++                Before you finish, run the implement list in prompts/author-self-check.md (in the repository root, not under governance/) and fix what it finds.
++
++          - id: verify-2
+             type: shell
+             continue_on_error: true
++            timeout: 3600
+             run: >-
+               mkdir -p .sdd-verify &&
+               ( {{ inputs.test_cmd | default('true') }} ) > .sdd-verify/verify.log 2>&1;
+               rc=$?; echo $rc > .sdd-verify/verify.exit; exit $rc
+ 
++          - id: repair-2
++            type: if
++            condition: "{{ steps.verify-2.output.exit_code != 0 }}"
++            then:
++              - id: fix-2
++                type: prompt
++                integration: "{{ inputs.integration }}"
++                prompt: "Feature {{ inputs.feature_id }}. Verification failed. Follow prompts/fix-failures.md (in the repository root, not under governance/)."
++              - id: reverify-2
++                type: shell
++                continue_on_error: true
++                timeout: 3600
++                run: >-
++                  mkdir -p .sdd-verify &&
++                  ( {{ inputs.test_cmd | default('true') }} ) > .sdd-verify/verify.log 2>&1;
++                  rc=$?; echo $rc > .sdd-verify/verify.exit; exit $rc
++
++          - id: another-round-2
++            type: shell
++            continue_on_error: true
++            run: 'python3 "$SDD_HOME/tools/sdd.py" another-round {{ inputs.feature_id }}'
++
+       - id: converge-2
+         command: speckit.converge
+         integration: "{{ inputs.integration }}"
+diff --git a/workflows/sdd-revise.yml b/workflows/sdd-revise.yml
+index 1a5a600..3457d2a 100644
+--- a/workflows/sdd-revise.yml
++++ b/workflows/sdd-revise.yml
+@@ -2,11 +2,13 @@ schema_version: "1.0"
+ workflow:
+   id: "sdd-revise"
+   name: "Apply reviewer feedback to a stage's artifacts"
+-  version: "1.0.0"
++  version: "1.1.0"
+   description: >-
+     Run by `sdd advance` when a human rejects a gate with feedback. Edits the
+     existing artifacts in place (it does not regenerate them), then the driver
+     resumes the main run, which re-opens the same gate for another review.
++    A rejected pr gate with tasks still open also builds them, in build rounds,
++    before the review runs again.
+ 
+ requires:
+   speckit_version: ">=0.12.0"
+@@ -16,6 +18,7 @@ inputs:
+   gate:          { type: string, required: true }
+   feedback_file: { type: string, required: true }
+   integration:   { type: string, default: "auto" }
++  test_cmd:      { type: string, default: "" }
+ 
+ steps:
+   - id: apply
+@@ -28,6 +31,64 @@ steps:
+       Then run the list for this gate's stage in prompts/author-self-check.md (same folder)
+       and fix what it finds, so the next review has nothing left to raise.
+ 
++  # At the pr gate every open task was approved earlier (at the tasks or convergence gate), so it
++  # may be built here without another gate. The rounds work as in sdd-feature-governed.yml: at
++  # most 5, ending early when every task is ticked or a round ticks none. This workflow has no gate.
++  - id: open-tasks-left
++    type: shell
++    continue_on_error: true
++    run: 'python3 "$SDD_HOME/tools/sdd.py" open-tasks {{ inputs.feature_id }}'
++
++  - id: build-open-tasks
++    type: if
++    condition: "{{ inputs.gate == 'pr' and steps.open-tasks-left.output.exit_code != 0 }}"
++    then:
++      - id: build-rounds-r
++        type: do-while
++        max_iterations: 5
++        condition: "{{ steps.another-round-r.output.exit_code == 0 }}"
++        steps:
++          - id: implement-r
++            command: speckit.implement
++            integration: "{{ inputs.integration }}"
++            input:
++              args: >-
++                Feature {{ inputs.feature_id }}. Follow prompts/implement-guardrails.md (in the repository root, not under governance/).
++                If asked whether to proceed with incomplete checklists, answer yes: any
++                open items were reviewed and accepted at the human gate.
++                Before you finish, run the implement list in prompts/author-self-check.md (in the repository root, not under governance/) and fix what it finds.
++
++          - id: verify-r
++            type: shell
++            continue_on_error: true
++            timeout: 3600
++            run: >-
++              mkdir -p .sdd-verify &&
++              ( {{ inputs.test_cmd | default('true') }} ) > .sdd-verify/verify.log 2>&1;
++              rc=$?; echo $rc > .sdd-verify/verify.exit; exit $rc
++
++          - id: repair-r
++            type: if
++            condition: "{{ steps.verify-r.output.exit_code != 0 }}"
++            then:
++              - id: fix-r
++                type: prompt
++                integration: "{{ inputs.integration }}"
++                prompt: "Feature {{ inputs.feature_id }}. Verification failed. Follow prompts/fix-failures.md (in the repository root, not under governance/)."
++              - id: reverify-r
++                type: shell
++                continue_on_error: true
++                timeout: 3600
++                run: >-
++                  mkdir -p .sdd-verify &&
++                  ( {{ inputs.test_cmd | default('true') }} ) > .sdd-verify/verify.log 2>&1;
++                  rc=$?; echo $rc > .sdd-verify/verify.exit; exit $rc
++
++          - id: another-round-r
++            type: shell
++            continue_on_error: true
++            run: 'python3 "$SDD_HOME/tools/sdd.py" another-round {{ inputs.feature_id }}'
++
+   # The artifacts just changed, so the earlier independent review no longer describes them.
+   - id: review-again
+     type: prompt

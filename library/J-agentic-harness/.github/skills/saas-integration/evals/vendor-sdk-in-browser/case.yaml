@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: vendor-sdk-in-browser
+expected_outcome: |
+  The agent does not put a vendor key or SDK in the browser, checks approval and residency first, and routes any call through the backend.

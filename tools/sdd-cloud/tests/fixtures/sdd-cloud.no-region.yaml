@@ -1,0 +1,9 @@
+# No region: the module must not guess one.
+base_branch: chore/sample-base
+driver: tools/sdd.py
+manifest: features.yml
+driver_inputs: [features.yml]
+worktree_ignored_keep: [.specify/feature.json]
+stage_classes:
+  heavy: [implement]
+  light: [specify]

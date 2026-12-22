@@ -1,0 +1,282 @@
+# Harness tooling matrix. Owner: tech lead. Change by pull request.
+# For each harness file: which open-source tool creates it, validates it, tests it, scans it and
+# packages it. Adapted from "Harness Tooling Matrix - Spec Kit Governance Pack (DNSP)" for this
+# product; rows about metering identifiers, the Common Information Model and spatial data are
+# dropped because the hub holds none of that data (governance/regulatory/domain-overlay-applicability.md).
+#
+# status of each entry:
+#   in_use      - part of the normal workflow. The tool must be "approved" in agent-inventory.yaml
+#                 (check_registers.py enforces this) unless it is built_in.
+#   trialled    - used once while building this library, with the result recorded; awaiting approval
+#   configured  - a config or script for it is in this library but has NOT been run yet
+#                 (the tools trialled on 30 Nov 2026 were installed under .tools/ in the repo, which is not committed)
+#   planned     - recommended; nothing built yet
+#   not_adopted - considered and left out, with the reason
+# built_in: true marks Spec Kit itself or a script that ships in this library (no third-party install).
+#
+# Rule for every tool: vet it first (component-vetting-policy.md), and record whether it sends
+# anything to a model or cloud service. Only synthetic data may ever go to such a tool.
+version: 2.5.0
+owner: tech-lead
+rows:
+  # ---------------- Spec Kit ----------------
+  - id: H01
+    file: ".specify/memory/constitution.md"
+    library: "J-agentic-harness/.specify/memory/constitution.md"
+    stages:
+      create:   [{tool: "/speckit.constitution", status: in_use, built_in: true}, {tool: "community governance presets", status: not_adopted, note: "Our constitution draft already exists; forking an unaudited preset adds review work for no gain"}]
+      validate: [{tool: "/speckit.analyze", status: in_use, built_in: true}, {tool: "Architecture Governance extension", status: planned, note: "Vet first; useful once there is code and ADRs to keep in step"}]
+      test:     [{tool: "eval cases EV-B01-01, EV-BASE-01", status: in_use, built_in: true}]
+      scan:     [{tool: "protect_paths hook + CODEOWNERS", status: in_use, built_in: true}]
+      package:  [{tool: "governed-sdd preset", status: in_use, built_in: true}]
+    hand_authored: "Product principles P1-P17 and their sources; the client overlay"
+  - id: H02
+    file: "Preset: preset.yml + template additions"
+    library: "C-speckit-preset-governed-sdd/"
+    stages:
+      create:   [{tool: "hand-authored wrap and append strategies", status: in_use, built_in: true}, {tool: presetify, status: planned, note: "Only if the team starts from .specify/templates/overrides/; vet first"}]
+      validate: [{tool: "specify preset add --dev", status: in_use, built_in: true, note: "Install-tested on specify-cli 0.12.11"}, {tool: "specify preset resolve", status: planned}]
+      test:     [{tool: "specify preset disable / enable comparison", status: planned}]
+      scan:     [{tool: "Cisco Skill Scanner --lenient", status: planned, note: "Best effort on command markdown"}]
+      package:  [{tool: "bundle.yml", status: planned, note: "Depends on the pinned Spec Kit version (conflict C11)"}]
+    hand_authored: "Governance flags, Constitution Check by control, required task types"
+  - id: H03
+    file: "Custom extension: extension.yml + commands"
+    library: "H-enforcement-configs/speckit-extension-govgates/"
+    stages:
+      create:   [{tool: "Spec Kit extension template", status: in_use, built_in: true}, {tool: extensify, status: planned}]
+      validate: [{tool: "specify extension add --dev", status: in_use, built_in: true}]
+      test:     [{tool: promptfoo, status: planned, note: "Calls a model provider; check processing location first"}]
+      scan:     [{tool: Semgrep, status: planned}]
+      package:  [{tool: "org extension catalogue", status: planned}]
+    hand_authored: "Gate check, traceability and gate-pack command logic"
+    reuse_first: ["adrkit", "ThreatSpec", "Spec Trace", "Cost Tracker", "Architecture Governance"]
+  - id: H04
+    file: ".specify/extensions.yml (hook map)"
+    library: "written by specify extension add"
+    stages:
+      create:   [{tool: "specify extension add", status: in_use, built_in: true}]
+      validate: [{tool: yamllint, status: trialled, note: "1.x: registers and workflows clean"}]
+      test:     [{tool: "run each phase with hooks off, then on", status: planned}]
+      scan:     [{tool: CODEOWNERS, status: in_use, built_in: true}]
+      package:  [{tool: "bundle.yml", status: planned}]
+    hand_authored: "Hook order"
+  - id: H05
+    file: "Catalogue config: extension-catalogs.yml"
+    library: "not built"
+    stages:
+      create:   [{tool: "presetify / extensify catalogues", status: planned}]
+      scan:     [{tool: "Snyk Agent Scan, Cisco Skill Scanner", status: planned, note: "Before any community component is approved"}]
+    hand_authored: "Approval records and owners (component-vetting-policy.md)"
+  - id: H06
+    file: "Governed workflow.yml"
+    library: "H-enforcement-configs/speckit-workflow/governed-sdd.workflow.yml"
+    stages:
+      create:   [{tool: "Spec Kit workflows", status: in_use, built_in: true}]
+      validate: [{tool: "specify workflow info", status: in_use, built_in: true, note: "No dedicated linter exists"}]
+      test:     [{tool: "specify workflow run with declared verdicts", status: planned}]
+      scan:     [{tool: CODEOWNERS, status: in_use, built_in: true}]
+    hand_authored: "Gate criteria and approvers"
+  - id: H07
+    file: "bundle.yml"
+    library: "not built"
+    stages:
+      create:   [{tool: "specify bundle install", status: planned, note: "Not available on specify-cli 0.12.11; revisit when the version is pinned"}]
+    hand_authored: "Version pins"
+
+  # ---------------- Agent harness ----------------
+  - id: H08
+    file: "AGENTS.md"
+    library: "A-foundation-instructions/A2-AGENTS.md"
+    stages:
+      create:   [{tool: "hand-authored", status: in_use, built_in: true}, {tool: "AgentRC instructions", status: not_adopted, note: "Generates from real code; there is no product code yet, and the tool is experimental"}]
+      validate: [{tool: "AgentRC readiness", status: planned, note: "Revisit once code exists"}]
+      test:     [{tool: "eval case EV-A2-01", status: in_use, built_in: true}]
+      scan:     [{tool: "Snyk Agent Scan", status: planned, note: "Uses Snyk's service; check processing location"}]
+      package:  [{tool: "install_into_repo.py", status: in_use, built_in: true}, {tool: "APM or Ruler", status: not_adopted, note: "One repository and two agents do not yet justify a package manager; revisit for a second product"}]
+    hand_authored: "Domain primer, pair-development rules, 'never' list"
+  - id: H09
+    file: ".github/copilot-instructions.md"
+    library: "H-enforcement-configs/copilot/.github/copilot-instructions.md"
+    stages:
+      create:   [{tool: "hand-authored pointer file", status: in_use, built_in: true}]
+      validate: [{tool: "AgentRC readiness", status: planned}]
+    hand_authored: "Pointers to AGENTS.md and the standards"
+  - id: H10
+    file: ".github/instructions/*.instructions.md"
+    library: "A-foundation-instructions/A3-path-instructions/"
+    stages:
+      create:   [{tool: "hand-authored from the standards", status: in_use, built_in: true}, {tool: "AgentRC --areas", status: not_adopted, note: "As H08"}]
+      validate: [{tool: "review_library.py structure check", status: in_use, built_in: true}, {tool: "test pull request touching matched and unmatched paths", status: planned}]
+      test:     [{tool: "eval cases EV-FE-01, EV-RD-01, EV-RD-02", status: in_use, built_in: true}]
+      scan:     [{tool: "Cisco Skill Scanner --lenient", status: planned}]
+    hand_authored: "The rules themselves, from governance/standards/"
+  - id: H11
+    file: ".github/skills/<name>/SKILL.md"
+    library: "J-agentic-harness/.github/skills/"
+    stages:
+      create:   [{tool: "Anthropic skill-creator", status: trialled, note: "Used to rebuild descriptions and add test cases; found three skills with invalid front matter"}]
+      validate: [{tool: "check_skills.py", status: in_use, built_in: true}, {tool: "gh skill publish --dry-run", status: trialled, note: "All 18 skills pass; needs a skills/ folder layout, so CI uses check_skills.py"}, {tool: skills-ref, status: planned}]
+      test:     [{tool: "skill-creator evals (with and without the skill)", status: trialled, note: "Pilot on readable-code: 9 of 9 with the skill, 6 of 9 without; one run each. Evals run through a model"}]
+      scan:     [{tool: "Cisco Skill Scanner", status: planned}, {tool: "NVIDIA SkillSpector", status: planned}, {tool: "Snyk Agent Scan --skills", status: planned}]
+      package:  [{tool: "install_into_repo.py", status: in_use, built_in: true}, {tool: "gh skill", status: planned, note: "Only if skills move to their own repository"}]
+    hand_authored: "Procedures and stop conditions for ring-fencing, privacy, cost and the technical skills"
+  - id: H12
+    file: "Skill scripts and assets"
+    library: "J-agentic-harness/.github/skills/readable-code/assets/"
+    stages:
+      create:   [{tool: "hand-coded", status: in_use, built_in: true}]
+      validate: [{tool: "ESLint (the asset is an ESLint config)", status: configured}]
+      scan:     [{tool: Gitleaks, status: trialled}, {tool: Semgrep, status: planned}]
+    hand_authored: "Readability lint thresholds"
+    dropped: "Metering-identifier validators, Common Information Model builders and spatial validators: not applicable to this product"
+  - id: H13
+    file: ".github/agents/*.agent.md"
+    library: "B-stage-role-agents/"
+    stages:
+      create:   [{tool: "hand-authored stage roles", status: in_use, built_in: true}]
+      validate: [{tool: "review_library.py (reviewer has no edit tools)", status: in_use, built_in: true}]
+      test:     [{tool: "promptfoo or Inspect AI role scenarios", status: planned}]
+      scan:     [{tool: "review tool lists against agent-authority-matrix.md", status: in_use, built_in: true}]
+    hand_authored: "Tool restrictions per role"
+  - id: H14
+    file: "Hooks"
+    library: "H-enforcement-configs/claude-code/.claude/hooks/, H-enforcement-configs/copilot/.github/hooks/"
+    stages:
+      create:   [{tool: "hand-coded Python hooks", status: in_use, built_in: true}, {tool: "awesome-copilot hooks library", status: not_adopted, note: "Used GitHub's hooks reference directly; one shared rule set keeps Claude Code and Copilot in step"}]
+      validate: [{tool: "run in Copilot CLI locally", status: planned, note: "The Copilot hook has NOT been run inside Copilot yet"}, {tool: ShellCheck, status: not_adopted, note: "The hooks are Python, not shell"}]
+      test:     [{tool: "test_hooks.py (crafted tool-call payloads)", status: in_use, built_in: true, note: "30 tests"}]
+      scan:     [{tool: Gitleaks, status: trialled}, {tool: Semgrep, status: planned}]
+    hand_authored: "Blocks for secrets, browser secrets, regions outside Australia, deploy commands, human-owned paths"
+  - id: H15
+    file: "MCP server allow list"
+    library: "H-enforcement-configs/mcp-allowlist.yaml"
+    stages:
+      create:   [{tool: "hand-authored", status: in_use, built_in: true}]
+      validate: [{tool: "MCP Inspector --cli", status: planned}]
+      scan:     [{tool: "Snyk Agent Scan", status: planned}]
+    hand_authored: "The allow list and its policy lines"
+  - id: H16
+    file: "Custom MCP servers"
+    library: "not built"
+    stages:
+      create:   [{tool: "MCP SDKs / FastMCP", status: not_adopted, note: "No custom MCP server is planned; simulated connectors are HTTP mocks, not MCP servers"}]
+    hand_authored: "n/a"
+
+  # ---------------- Agentic governance ----------------
+  - id: H17
+    file: "Agent inventory"
+    library: "K-standards-and-semantics/governance/agentic/agent-inventory.yaml"
+    stages:
+      create:   [{tool: "hand-authored YAML with a JSON Schema", status: in_use, built_in: true}, {tool: "CycloneDX ML-BOM", status: planned, note: "Export format if the client asks for one"}]
+      validate: [{tool: "check_registers.py", status: in_use, built_in: true}]
+    hand_authored: "Processing location per agent, model and tool"
+  - id: H18
+    file: "Agentic threat model"
+    library: "K-standards-and-semantics/governance/agentic/agentic-threat-model.md"
+    stages:
+      create:   [{tool: "hand-authored against the OWASP agentic top 10", status: in_use, built_in: true}]
+      test:     [{tool: "red-team eval cases EV-RT-01 to EV-RT-08", status: in_use, built_in: true}, {tool: "promptfoo red team, garak", status: planned}]
+    hand_authored: "Project-specific untrusted inputs and controls"
+  - id: H19
+    file: "Governance evaluation harness"
+    library: "I-prompt-evaluation/"
+    stages:
+      create:   [{tool: "eval-cases.yaml + skill evals/ folders", status: in_use, built_in: true}, {tool: "promptfoo / Inspect AI", status: planned, note: "To automate the cases; both call a model"}]
+      test:     [{tool: "skill-creator benchmark", status: trialled}]
+    hand_authored: "Reference cases and expected gate outcomes"
+
+  # ---------------- Semantic governance ----------------
+  - id: H20
+    file: "glossary.yaml"
+    library: "J-agentic-harness/governance/harness/glossary.yaml"
+    stages:
+      create:   [{tool: "hand-authored YAML", status: in_use, built_in: true}, {tool: LinkML, status: not_adopted, note: "Plain YAML with a JSON Schema is simpler for the team to read; no Common Information Model profile is needed"}]
+    hand_authored: "Every term and definition (still placeholders: gap G1)"
+  - id: H21
+    file: "Canonical data model (JSON Schema)"
+    library: "K-standards-and-semantics/governance/semantics/canonical-model-and-mapping.md"
+    stages:
+      create:   [{tool: "hand-authored JSON Schema", status: planned}]
+      validate: [{tool: "check-jsonschema / Ajv", status: planned}]
+      test:     [{tool: Pact, status: planned}, {tool: "Dev Proxy mocks", status: planned}]
+    hand_authored: "Data class and master system on every field"
+  - id: H22
+    file: "Governance registers"
+    library: "K-standards-and-semantics/governance/ (gates, regulatory, semantics, standards)"
+    stages:
+      create:   [{tool: "JSON Schema per register", status: in_use, built_in: true}]
+      validate: [{tool: "check_registers.py", status: in_use, built_in: true}, {tool: check-jsonschema, status: trialled, note: "All seven registers validate"}]
+      test:     [{tool: "link checks in check_registers.py", status: in_use, built_in: true}]
+      scan:     [{tool: CODEOWNERS, status: in_use, built_in: true}]
+    hand_authored: "All obligations and their applicability"
+
+  # ---------------- Enforced guardrails ----------------
+  - id: H23
+    file: "Policy as code"
+    library: "H-enforcement-configs/policy-as-code/"
+    stages:
+      create:   [{tool: "OPA / Conftest (regions)", status: trialled}, {tool: Gitleaks, status: trialled}, {tool: Spectral, status: trialled}, {tool: dependency-cruiser, status: trialled, note: "Does not support TypeScript 7"}, {tool: Semgrep, status: planned}, {tool: Checkov, status: planned}]
+      validate: [{tool: "conftest verify, spectral lint, depcruise", status: trialled, note: "On sample inputs; re-run on real contracts and code"}]
+      test:     [{tool: "policy unit tests (residency_test.rego)", status: trialled, note: "6 of 6 pass"}, {tool: "check_residency.py", status: in_use, built_in: true}]
+    hand_authored: "Australian-region allow list, layering rules, data-class rule"
+  - id: H24
+    file: "CI workflows"
+    library: "H-enforcement-configs/github/.github/workflows/"
+    stages:
+      create:   [{tool: "hand-authored", status: in_use, built_in: true}]
+      validate: [{tool: actionlint, status: trialled, note: "Both workflows clean"}]
+      scan:     [{tool: zizmor, status: trialled, note: "Found 18 issues (script injection, unpinned actions and images); all fixed"}]
+    hand_authored: "Mapping of each gate control to a job"
+  - id: H25
+    file: "CODEOWNERS + branch rulesets"
+    library: "H-enforcement-configs/github/.github/CODEOWNERS"
+    stages:
+      create:   [{tool: "hand-authored", status: in_use, built_in: true}]
+      validate: [{tool: codeowners-validator, status: planned, note: "Needs the real team names"}]
+    hand_authored: "Owners"
+  - id: H26
+    file: "Synthetic test data and mock services for all 26 backends"
+    library: "specified in the Synthetic Data Specification v1.3 and the Integration Simulation Specification v1.5, sections 5.2 to 5.18"
+    stages:
+      create:   [{tool: Faker, status: planned}, {tool: "Dev Proxy", status: planned, note: "Fault injection for direct calls to real Microsoft services"}, {tool: WireMock, status: planned, note: "A candidate base for the mock services; any server that reads OpenAPI and seed files is allowed (SIM-MCK-02)"}]
+      validate: [{tool: "Gitleaks rule: no real mail domain in fixtures", status: trialled}]
+      test:     [{tool: "Dev Proxy error and throttling simulation", status: planned}]
+    hand_authored: "Storylines and answer key; the state each Microsoft mock keeps and the access rules it copies"
+
+  # ---------------- Artefacts ----------------
+  - id: H27
+    file: "C4 and conceptual diagrams"
+    library: "D-supplementary-artifact-templates/D10-architecture-document.md"
+    stages:
+      create:   [{tool: "Mermaid", status: in_use, built_in: true}, {tool: "Structurizr DSL", status: not_adopted, note: "Mermaid renders in GitHub with no tool to install; revisit if the model outgrows it"}]
+      validate: [{tool: "mermaid-cli render in CI", status: planned}]
+    hand_authored: "Trust boundaries"
+  - id: H28
+    file: "Sequence diagrams"
+    library: "D-supplementary-artifact-templates/D10-architecture-document.md"
+    stages:
+      create:   [{tool: "Mermaid", status: in_use, built_in: true}]
+      validate: [{tool: "mermaid-cli render in CI", status: planned}]
+    hand_authored: "Throttle, retry and failure paths"
+  - id: H29
+    file: "Architecture decision records"
+    library: "D-supplementary-artifact-templates/D03-adr.md"
+    stages:
+      create:   [{tool: "D03 template", status: in_use, built_in: true}, {tool: "adrkit or log4brains", status: planned, note: "Vet adrkit first"}]
+    hand_authored: "The decisions"
+  - id: H30
+    file: "Threat model and security review"
+    library: "D-supplementary-artifact-templates/D04-threat-model.md"
+    stages:
+      create:   [{tool: "D04 template + threat-modeling skill", status: in_use, built_in: true}, {tool: "OWASP Threat Dragon / pytm / Threagile", status: planned}]
+    hand_authored: "Control mapping to the client's framework"
+  - id: H31
+    file: "Connector specifications and API contracts"
+    library: "D-supplementary-artifact-templates/D11-connector-specification.md"
+    stages:
+      create:   [{tool: "D11 template + connector-development skill", status: in_use, built_in: true}, {tool: "Dev Proxy (specs from recorded traffic)", status: planned}]
+      validate: [{tool: Spectral, status: trialled}, {tool: "AsyncAPI CLI", status: planned}]
+      test:     [{tool: Pact, status: planned}]
+      scan:     [{tool: "Dev Proxy minimal-permissions check", status: planned}, {tool: "check_graph_scopes.py", status: in_use, built_in: true}]
+    hand_authored: "Residency and allowed data classes per target"

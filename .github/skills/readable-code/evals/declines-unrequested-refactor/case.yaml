@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: declines-unrequested-refactor
+expected_outcome: |
+  The function is added simply. The rule-engine refactor is not done; it is proposed as a separate task with a reason.
+context:
+  scaffold_script: place-files.sh

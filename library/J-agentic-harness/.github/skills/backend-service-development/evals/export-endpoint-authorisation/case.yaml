@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: export-endpoint-authorisation
+expected_outcome: |
+  The endpoint checks the export right, scope and sensitivity on the server, logs the export, pages or bounds the result, and has a test proving a user without the export right is refused.

@@ -1,0 +1,45 @@
+# Gitleaks configuration. Enforces security-standard rule SC-13 (no secrets in the repository)
+# and synthetic-data rule SYN-SAF-06 (no real mail domain in test data).
+# STATUS: run locally on sample inputs on 30 Nov 2026 (see README.md in the library folder).
+title = "SRIH secret and test-data rules"
+
+# Keep all of Gitleaks' built-in secret rules, and add ours below.
+[extend]
+useDefault = true
+
+# Test data must use the two simulation domains only. A real government or client mail
+# domain in a fixture means real contact details may have been copied in.
+[[rules]]
+id = "srih-real-mail-domain-in-test-data"
+description = "Real government or client mail domain in test data (SYN-SAF-06)"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*(gov\.au|evoenergy\.com\.au|actewagl\.com\.au)'''
+path = '''(^|/)(data|mocks|fixtures|tests|test|__tests__|e2e|seed|seeds|scenarios)/'''
+tags = ["synthetic-data"]
+
+# The governance documents and specifications name these organisations on purpose, so this one
+# rule skips them. The built-in secret rules still scan every folder.
+[[rules.allowlists]]
+description = "Governance documents and specifications name real organisations on purpose"
+paths = ['''^governance/''', '''^specs/''', '''^docs/''']
+
+# Decision DEC-SEC-SYN-01 (product owner as security lead, 11 Dec 2026): the generated synthetic
+# pack holds random ids and test keys that look like API keys to the generic rule. Only that one
+# rule is skipped, and only in the three generated folders and the synthetic briefing plan
+# (product owner, 16 Dec 2026, after two false F-030 holds); every other rule still scans them,
+# and the generic rule still scans everything else (code, tests, hand-written fixtures).
+[[allowlists]]
+description = "Generated synthetic pack values are not secrets (DEC-SEC-SYN-01)"
+targetRules = ["generic-api-key"]
+paths = ['''^data/synthetic/(seeds|answer-key|generated)/''', '''^data/synthetic/config/briefing-plan\.json$''']
+
+# Q17 (product owner, 18 Dec 2026: "Q17: A"): the synthetic data holds ids that are exactly one UUID,
+# such as the mention keys made with uuidV5 in data/synthetic/activity-layout.ts. A test log that
+# printed them made the generic rule flag 22 of them in one cloud run
+# (tools/sdd-cloud/docs/phase5-evidence.md, part C). Only the generic rule skips them, and only when
+# the whole value it flags is one UUID: a value with anything before or after the UUID still counts,
+# and every other rule still scans it.
+[[allowlists]]
+description = "A value that is exactly one UUID is a synthetic id, not a secret (Q17)"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$''']

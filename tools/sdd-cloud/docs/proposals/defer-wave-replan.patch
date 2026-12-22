@@ -1,0 +1,52 @@
+diff --git a/tools/sdd.py b/tools/sdd.py
+--- a/tools/sdd.py
++++ b/tools/sdd.py
+@@ -976,6 +976,12 @@
+             save_state(wid, {**load_state(wid), "closed": True, "closed_at": now()})
+             audit("wave_closed", wid)
+             msgs.append(f"{wid}: wave closed")
++        elif not load_state(f"R-{wid}") and os.environ.get("SDD_DEFER_REPLAN") == "1":
++            # sdd-cloud DR2: the wave's replanning runs in the cloud too. R-<wave> is recorded with
++            # no run, so `sdd status` shows it ready; `sdd replan <wave>` starts it.
++            save_state(f"R-{wid}", {"id": f"R-{wid}", "title": f"Wave {wid} replanning", "origin": wid})
++            audit("wave_replan_deferred", wid)
++            msgs.append(f"{wid}: all features closed. Wave replanning R-{wid} is ready; start it with: sdd replan {wid}")
+         elif not load_state(f"R-{wid}"):
+             start_wave_replan(w)
+             msgs.append(f"{wid}: all features closed; wave replanning started")
+@@ -1425,15 +1431,22 @@
+ 
+ 
+ def cmd_replan(a) -> int:
+-    """sdd-cloud DR1 (FR-69): start the replanning run that `sdd merge` recorded under SDD_DEFER_REPLAN=1."""
++    """sdd-cloud DR1 (FR-69) and DR2: start the replanning run recorded under SDD_DEFER_REPLAN=1,
++    by `sdd merge` for a feature (R-F-NNN) or by a wave's closing for a wave (R-W<n>)."""
+     load_manifest()
+     rid = f"R-{a.id}"
+     refuse_if_cloud(rid)   # a cloud job holds the lease, and the copy is ignored there
+-    if not load_state(a.id).get("merged"):
++    wave = _CTX["wmap"].get(a.id)
++    if wave and not load_state(rid):
++        die(f"wave {a.id} still has features that are not closed, so there is nothing to replan yet")
++    if not wave and not load_state(a.id).get("merged"):
+         die(f"{a.id} is not merged, so there is nothing to replan yet")
+     if load_state(rid).get("run_id") or load_state(rid).get("closed"):
+         die(f"{rid} has already started: `sdd status`")
+-    start_replan(a.id)
++    if wave:
++        start_wave_replan(wave)
++    else:
++        start_replan(a.id)
+     for m in reconcile():
+         print(m)
+     print(f"{rid}: {' '.join(status_of(rid, fdef(rid))).strip()}")
+@@ -1717,7 +1730,8 @@
+     p.add_argument("id")
+     p = add("mark-merged", lambda a: mark_merged(a.id), "record a feature as merged (PR flow), then replan")
+     p.add_argument("id")
+-    p = add("replan", cmd_replan, "start the replanning that `sdd merge` deferred (SDD_DEFER_REPLAN=1)")
++    p = add("replan", cmd_replan, "start the replanning that `sdd merge` or a wave's closing deferred "
++                                  "(SDD_DEFER_REPLAN=1): F-NNN or a wave id")
+     p.add_argument("id")
+     p = add("gate", cmd_gate, "[workflow] evaluate an approval gate")
+     p.add_argument("id"); p.add_argument("gate", choices=GATES); p.add_argument("--manual", default="")

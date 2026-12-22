@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ranking-score
+expected_outcome: |
+  A draft that flags automated-decision relevance, describes inputs and logic in plain words, lists who sees it, and leaves legal questions to the compliance owner.

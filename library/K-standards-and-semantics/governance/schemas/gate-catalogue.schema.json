@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gate catalogue",
+  "description": "Controls checked at the stage gates.",
+  "type": "object",
+  "required": [
+    "version",
+    "controls"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "stage_gate",
+          "pass",
+          "evidence",
+          "owner",
+          "enforced_by",
+          "check",
+          "status",
+          "enforcement_status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^GTE-[A-Z0-9]+-\\d{2}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stage_gate": {
+            "type": "string",
+            "pattern": "^G[0-7]$"
+          },
+          "pass": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1
+          },
+          "check": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "baseline",
+              "proposed"
+            ]
+          },
+          "enforced_by": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "hook",
+                "ci",
+                "codeowner",
+                "review",
+                "human"
+              ]
+            }
+          },
+          "enforcement_status": {
+            "enum": [
+              "working",
+              "partly",
+              "review_only",
+              "not_built"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Licence and consumption register",
+  "description": "Every licence and usage charge.",
+  "type": "object",
+  "required": [
+    "version",
+    "owner",
+    "currency",
+    "items"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "item",
+          "held",
+          "class",
+          "needed_for"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^LIC-\\d{3}$"
+          },
+          "item": {
+            "type": "string",
+            "minLength": 1
+          },
+          "held": {
+            "enum": [
+              "yes",
+              "no",
+              "to_confirm"
+            ]
+          },
+          "class": {
+            "enum": [
+              "build",
+              "run"
+            ]
+          },
+          "needed_for": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

@@ -1,0 +1,309 @@
+# Gate catalogue. Owner: tech lead. Change by pull request.
+# The stage gates G0-G7 and their approvers are defined once, in governance/gate-model.md.
+# This file lists the CONTROLS checked at those gates. The constitution, the plan's
+# Constitution Check, the checklists and CI all refer to these GTE- IDs.
+#
+# enforced_by values:
+#   hook      - blocked before the tool call runs (.claude/hooks, .github/hooks)
+#   ci        - a required CI job fails the pull request
+#   codeowner - a named person must review the path
+#   review    - an independent review prompt (E##) feeds a human decision
+#   human     - a person signs a record
+# A control enforced only by "review" or "human" is advisory for agents: nothing stops
+# the agent, so the gate approver must look for it.
+#
+# status: baseline = required by the approved specs | proposed = suggested here, confirm at G1
+#
+# enforcement_status says, honestly, whether the control stops anything TODAY:
+#   working     - a hook or CI check in this library blocks it, and has been tested
+#   partly      - part is enforced now (named in "check"); the rest needs a job the tech lead adds at G3
+#   review_only - nothing blocks it; a reviewer and the approver must look for it
+#   not_built   - the test or job that would enforce it belongs to the product build and does not exist yet
+# A gate approver should read every control that is not "working" as something to check by hand.
+version: 2.7.0
+controls:
+  # ---------- Specification and traceability ----------
+  - id: GTE-SPEC-01
+    name: Every requirement traces to the baseline
+    stage_gate: G2
+    pass: "Each FS-/NFR-/SIM- ID in spec.md cites its baseline source and version"
+    evidence: "specs/<feature>/spec.md, traceability report"
+    owner: product-owner
+    enforced_by: [ci, review]
+    check: "governance/scripts/check_traceability.py; review E01"
+    status: baseline
+    enforcement_status: partly
+  - id: GTE-SPEC-02
+    name: Every requirement has a task and a test
+    stage_gate: G4
+    pass: "No requirement ID without a task; from implement on, none without a test"
+    evidence: "traceability report"
+    owner: tech-lead
+    enforced_by: [ci]
+    check: "governance/scripts/check_traceability.py"
+    status: baseline
+    enforcement_status: working
+
+  # ---------- Architecture and integration ----------
+  - id: GTE-ARCH-01
+    name: Ports and adapters for every external system
+    stage_gate: G3
+    pass: "No domain code imports a vendor SDK or calls an external host; every backend is reached through its connector. The only exception is a direct call from the web app that meets NFR-INT-06, is listed in the plan and sits in apps/web/src/shared/direct/"
+    evidence: "plan.md component view; dependency rule report"
+    owner: architect
+    enforced_by: [ci, review]
+    check: "dependency-cruiser rules in .dependency-cruiser.cjs (harness-quality CI job; run on sample code, not yet on GitHub); review E12"
+    status: proposed
+    enforcement_status: partly
+  - id: GTE-ARCH-02
+    name: Integration pattern is chosen and justified
+    stage_gate: G3
+    pass: "Each integration touchpoint in plan.md names direct call, backend-for-frontend or connector, using the decision matrix"
+    evidence: "plan.md integration decision table"
+    owner: architect
+    enforced_by: [review]
+    check: "review E12"
+    status: proposed
+    enforcement_status: review_only
+  - id: GTE-ARCH-03
+    name: Contract before code
+    stage_gate: G3
+    pass: "An OpenAPI or AsyncAPI file exists in specs/<feature>/contracts/ for every new interface and passes lint"
+    evidence: "contract files; Spectral report"
+    owner: architect
+    enforced_by: [ci, review]
+    check: "Spectral ruleset in .spectral.yaml (harness-quality CI job; run on sample contracts, not yet on GitHub)"
+    status: proposed
+    enforcement_status: partly
+  - id: GTE-ARCH-04
+    name: Approved technology only
+    stage_gate: G3
+    pass: "Every dependency, service and SaaS product is 'adopt' or 'trial' in technology-radar.yaml, or has an approved ADR"
+    evidence: "technology-radar.yaml; ADRs"
+    owner: architect
+    enforced_by: [ci, review]
+    check: "dependency and licence review job; review E07"
+    status: proposed
+    enforcement_status: review_only
+
+  # ---------- Security and identity ----------
+  - id: GTE-SEC-01
+    name: The browser holds no secrets
+    stage_gate: G5
+    pass: "No client secret, key or connection string in apps/web or any file shipped to the browser"
+    evidence: "hook log; secret scan"
+    owner: security-lead
+    enforced_by: [hook, ci]
+    check: ".claude/hooks/guard_content.py; secret scanning with push protection"
+    status: proposed
+    enforcement_status: partly
+  - id: GTE-SEC-02
+    name: Graph permissions are registered
+    stage_gate: G5
+    pass: "Every Microsoft Graph scope used in code or manifests is listed in graph-permission-register.yaml with an approver"
+    evidence: "register; scope check report"
+    owner: security-lead
+    enforced_by: [ci, codeowner]
+    check: "governance/scripts/check_graph_scopes.py"
+    status: baseline   # NFR-SEC-A07 (delegated only for mailbox and calendar)
+    enforcement_status: working
+  - id: GTE-SEC-03
+    name: Threat model covers each trust boundary
+    stage_gate: G3
+    pass: "threat-model.md covers the AI assistant, capture flows, admin access and every connector"
+    evidence: "specs/<feature>/threat-model.md"
+    owner: security-lead
+    enforced_by: [review, human]
+    check: "review E03"
+    status: baseline   # NFR-SEC-S03
+    enforcement_status: review_only
+  - id: GTE-SEC-04
+    name: No secrets in the repository
+    stage_gate: G5
+    pass: "Secret scan is clean"
+    evidence: "scan report"
+    owner: security-lead
+    enforced_by: [hook, ci]
+    check: ".claude/hooks/guard_content.py; secret scanning"
+    status: baseline   # NFR-SEC-A06
+    enforcement_status: partly
+
+  # ---------- Ring-fencing, privacy and residency ----------
+  - id: GTE-RF-01
+    name: Ring-fencing holds on every surface
+    stage_gate: G5
+    pass: "Ring-fencing test pack passes for the app, documents, reports and AI: zero leaks"
+    evidence: "test results per release"
+    owner: compliance-owner
+    enforced_by: [ci, review, human]
+    check: "ring-fencing test pack (NFR-RF-01, NFR-RF-04); review E13"
+    status: baseline
+    enforcement_status: not_built
+  - id: GTE-RES-01
+    name: Data and processing stay in Australia
+    stage_gate: G3
+    pass: "Every component, SaaS product and AI model has an Australian processing location recorded; IaC deploys only to Australian regions"
+    evidence: "integration-catalogue.yaml; technology-radar.yaml; residency check report"
+    owner: security-lead
+    enforced_by: [hook, ci, human]
+    check: ".claude/hooks/guard_content.py; governance/scripts/check_residency.py"
+    status: baseline   # NFR-ARC-02, NFR-AI-01
+    enforcement_status: working
+  - id: GTE-PRV-01
+    name: Privacy and automated-decision assessment done
+    stage_gate: G3
+    pass: "D12 is complete for any feature that scores, ranks, profiles or records opinion about a person"
+    evidence: "specs/<feature>/privacy-assessment.md"
+    owner: compliance-owner
+    enforced_by: [review, human]
+    check: "review E13"
+    status: baseline   # NFR-PRV-01
+    enforcement_status: review_only
+  - id: GTE-DATA-01
+    name: Synthetic or masked test data only
+    stage_gate: G5
+    pass: "No production extract, real person or real address in fixtures, mocks or tests"
+    evidence: "synthetic-data checks (SYN section 11.4)"
+    owner: security-lead
+    enforced_by: [ci, review]
+    check: "synthetic-data scan (to configure); review E06"
+    status: baseline   # NFR-SEC-D07, SIM-PRN-01
+    enforcement_status: partly
+
+  # ---------- Quality ----------
+  - id: GTE-READ-01
+    name: Code is readable by the human pair
+    stage_gate: G5
+    pass: "Readability lint passes; the human developer on the pair confirms in the PR that they can explain the change"
+    evidence: "lint report; PR checklist"
+    owner: tech-lead
+    enforced_by: [ci, review, human]
+    check: "ESLint readability rules; review E06"
+    status: proposed
+    enforcement_status: partly
+  - id: GTE-TEST-01
+    name: Simulated and live connectors behave the same
+    stage_gate: G5
+    pass: "Contract tests pass against the simulated connector and, where one exists, the sandbox"
+    evidence: "contract test report"
+    owner: qa-lead
+    enforced_by: [ci]
+    check: "contract and parity test job (to configure)"
+    status: proposed
+    enforcement_status: not_built
+  - id: GTE-PERF-01
+    name: Performance budgets are met
+    stage_gate: G6
+    pass: "Targets in NFR section 3 and the frontend budgets in the quality standard are met"
+    evidence: "performance test report (D05)"
+    owner: qa-lead
+    enforced_by: [ci, review]
+    check: "load test job; Lighthouse CI (to configure); review E04"
+    status: baseline
+    enforcement_status: not_built
+  - id: GTE-A11Y-01
+    name: Accessibility level is met
+    stage_gate: G6
+    pass: "Automated accessibility checks pass and the independent audit has no open blocker"
+    evidence: "axe report; audit report"
+    owner: qa-lead
+    enforced_by: [ci, review]
+    check: "axe job (to configure); review E08"
+    status: baseline   # NFR-UX-01
+    enforcement_status: not_built
+
+  # ---------- Connectors and mock services ----------
+  - id: GTE-INT-01
+    name: No connector in live mode outside a client environment
+    stage_gate: G5
+    pass: "No setting puts a connector in live mode in the repository; agents work in simulated mode and hold no tenant credential"
+    evidence: "hook log; environments/ owned by people"
+    owner: security-lead
+    enforced_by: [hook, codeowner, human]
+    check: ".claude/hooks/guard_content.py (live mode setting); guard_bash.py (tenant sign-in); environments/ is human-owned"
+    status: baseline   # NFR-INT-05
+    enforcement_status: working
+  - id: GTE-INT-02
+    name: Mock services never ship
+    stage_gate: G7
+    pass: "No product code imports from mocks/; no mock is in any package deployed to a client; mock tokens work only on mocks"
+    evidence: "layering report; release contents; token test (IT-102)"
+    owner: tech-lead
+    enforced_by: [ci, review, human]
+    check: "dependency-cruiser rule product-code-never-imports-mocks; G7 checklist; review E12"
+    status: baseline   # NFR-INT-10
+    enforcement_status: partly
+  - id: GTE-INT-03
+    name: Every connector is certified before it goes live
+    stage_gate: G7
+    pass: "A named person has ticked the connector checklist; for a system outside the MVP live set the NFR-INT-02 approval exists"
+    evidence: "connector specification (D11) with its certification; approval record"
+    owner: architect
+    enforced_by: [human]
+    check: "G7 checklist"
+    status: baseline   # NFR-INT-12
+    enforcement_status: review_only
+  - id: GTE-INT-04
+    name: Nothing leaves the client on its own
+    stage_gate: G6
+    pass: "After a full scenario run with no user sending anything outside, no mock holds an item addressed to an outside person or organisation"
+    evidence: "scenario IT-127 result"
+    owner: compliance-owner
+    enforced_by: [ci, review]
+    check: "scenario IT-127 in the simulated suite; reviews E09 and E13"
+    status: baseline   # NFR-INT-13
+    enforcement_status: not_built
+  - id: GTE-INT-05
+    name: Direct calls are listed and meet the rule
+    stage_gate: G3
+    pass: "Every call the web app makes itself is in the plan's list, meets all four conditions of NFR-INT-06 and has a register entry"
+    evidence: "plan.md direct-call table; Graph permission register"
+    owner: architect
+    enforced_by: [ci, review]
+    check: "dependency-cruiser rule vendor-sdks-stay-in-connectors (allows only apps/web/src/shared/direct/); review E12"
+    status: baseline   # NFR-INT-06
+    enforcement_status: partly
+  - id: GTE-INT-06
+    name: Evidence for access, AI and report security comes from real services
+    stage_gate: G6
+    pass: "Ring-fencing, AI and report-security results offered at the gate were run in sandbox mode or a client environment, not against mocks"
+    evidence: "test results with the mode they were run in"
+    owner: qa-lead
+    enforced_by: [review, human]
+    check: "reviews E04 and E13; G6 checklist"
+    status: baseline   # NFR-INT-11
+    enforcement_status: review_only
+
+  # ---------- Cost ----------
+  - id: GTE-COST-01
+    name: Cost impact is estimated and within budget
+    stage_gate: G3
+    pass: "D13 cost model exists; any new licence or usage charge is in licence-consumption-register.yaml"
+    evidence: "specs/<feature>/cost-model.md"
+    owner: cost-owner
+    enforced_by: [review, human]
+    check: "review E14"
+    status: baseline   # NFR-LIC-01, NFR-LIC-02
+    enforcement_status: review_only
+
+  # ---------- Agents ----------
+  - id: GTE-AGT-01
+    name: Agents use only approved tools, models and servers
+    stage_gate: G1
+    pass: "Every agent, model and MCP server in use is listed in agent-inventory.yaml with its processing location"
+    evidence: "governance/agentic/agent-inventory.yaml"
+    owner: security-lead
+    enforced_by: [codeowner, human]
+    check: "governance/agentic/agent-inventory.yaml and governance/mcp-allowlist.yaml are owned by the security lead; nothing in this library limits which MCP servers or network hosts an agent can reach"
+    status: proposed
+    enforcement_status: review_only
+  - id: GTE-AGT-02
+    name: Human-owned files are untouched by agents
+    stage_gate: G5
+    pass: "No agent commit changes a protected path"
+    evidence: "CI job output"
+    owner: tech-lead
+    enforced_by: [hook, ci, codeowner]
+    check: ".claude/hooks/protect_paths.py; sdd-gates CI job"
+    status: baseline
+    enforcement_status: working

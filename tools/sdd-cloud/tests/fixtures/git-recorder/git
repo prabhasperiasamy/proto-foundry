@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""Stand-in git for tests/test_human_acts.py (tasks T130). It appends each command line to the file
+GIT_RECORD names, as one JSON list per line, then runs the real git (GIT_REAL) with the same
+arguments, so the job works as it would."""
+import json
+import os
+import sys
+
+with open(os.environ["GIT_RECORD"], "a") as record:
+    record.write(json.dumps(sys.argv[1:]) + "\n")
+os.execv(os.environ["GIT_REAL"], [os.environ["GIT_REAL"], *sys.argv[1:]])

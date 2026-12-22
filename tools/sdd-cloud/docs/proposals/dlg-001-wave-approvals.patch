@@ -1,0 +1,55 @@
+--- a/governance/decisions/agent-delegation.yaml
++++ b/governance/decisions/agent-delegation.yaml
+@@ -14,10 +14,24 @@
+ # Q18 (product owner, 18 Dec 2026: "Q18: B"): a feature is also named when its wave in features.yml is
+ # listed here. None yet (product owner, 18 Dec 2026: "None yet"); an intake's DLG-001 draft adds its new waves.
+ waves_named: []
++# Phase 7 (sdd-cloud spec FR-83 to FR-93; the product owner's G2 and G3, 19 Dec 2026): two approvals
++# per wave. sdd-cloud reads `wave_approvals`; it acts only while this record has not expired.
++wave_approvals: true
++wave_approvals_scope: >-
++  For each wave in `waves_named`, between the product owner's start approval and end approval of that
++  wave (`sdd-cloud wave approve-start` and `sdd-cloud wave land`, which the product owner runs in their
++  own terminal), the sdd-cloud coordinator job may, by fixed rules in code
++  (tools/sdd-cloud/sdd_cloud/delegated.py) and never by the model: decide the spec, plan, tasks,
++  convergence, pr and replan gates of the wave's features, rejecting as well as approving; merge a
++  feature whose pr gate it approved into the wave branch sdd/W<n>; push sdd/* branches with the GitHub
++  App's credential; and open the wave's pull request into the base. It never decides the constitution
++  gate, never merges into the base branch or main, never releases or deploys, and never records a start
++  or end approval.
+ not_delegated:
+   - Constitution amendments, and any change to security controls, data handling, residency or cost.
+     The agent records these as open items with the most restrictive interim option.
+-  - Pushing, release (G7), merging to main, live connectors, tenant sign-in, deploys.
++  - Pushing any branch outside sdd/*, merging into the base branch or main, release (G7), live connectors,
++    tenant sign-in, deploys.
+   - Editing human-owned files.
+ temporarily_overrides: >-
+   WVR-001 compensating control "No gate is auto-approved. Agents cannot record a gate decision"
+@@ -27,15 +41,17 @@
+     or after recording a written decision for each.
+   - Every approval is bound to file hashes and recorded as claude-coordinator, never as the product owner.
+   - Every decision is logged in .sdd/coordinator/overnight-decisions.md and .sdd/audit.jsonl.
+-  - The product owner reviews every delegated decision before any push and before G7.
++  - The product owner reviews every delegated decision before any push to the base branch or main, and
++    before G7. Under wave approvals, the product owner's end approval of a wave is that review for every
++    decision of the wave, and the base and main refuse the agent's credential (GitHub branch rules).
+   - In the cloud the approval is decided by fixed rules in code (tools/sdd-cloud/sdd_cloud/delegated.py),
+     not by the model; the model only drafts. Each cloud decision is kept in the bucket and added to
+     .sdd/coordinator/overnight-decisions.md by the next pull.
+   - The product owner can stop the cloud job approving at any time. `sdd-cloud hold F-NNN` stops one
+     feature at once. A change to this record or to sdd-cloud.yaml reaches a feature only when it is
+     next sent from the laptop, because a feature in the cloud keeps the base branch it was sent with.
+-approved_on: "2026-12-05"
+-expires: "2026-12-31"
++approved_on: "2026-12-19"
++expires: "2027-03-31"
+ sdd_cloud: >-
+   For the features named, the delegate may run the sdd-cloud run, run --ready, status, watch, draft,
+   decide, pull, peek, logs, hold, release and cancel commands. The T036 helper's stage, approve and
+@@ -51,4 +67,4 @@
+   changes no human-owned file and not the constitution draft; the feature is not on hold. Otherwise its
+   draft stands and the gate waits for the coordinator or the product owner. After approving, it queues
+   the feature's next stage, which the dispatcher starts. It never rejects, never decides the constitution
+-  or pr gate, and never pushes, merges or deploys.
++  or pr gate, and never pushes, merges or deploys. `wave_approvals_scope` widens this for a wave between its two approvals.

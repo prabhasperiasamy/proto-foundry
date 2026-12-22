@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: calendar-in-web-app
+expected_outcome: |
+  The design routes the calendar read through the backend-for-frontend or cites an approved permission-register entry; the browser gets no new Graph scope by default; the panel has loading, empty and error states.

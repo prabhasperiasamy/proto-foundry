@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: synonym-in-spec
+expected_outcome: |
+  Glossary terms replace the synonyms where the glossary lists them; any term not in the glossary goes in a Proposed terms table; the glossary file is not edited.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: overdue-commitment-function
+expected_outcome: |
+  A small, direct function and a test file. Names come from the business language. The file says what it is for and cites FS-COM-03. No extra abstraction. A short note tells the reviewer how to read the change.

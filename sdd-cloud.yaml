@@ -1,0 +1,180 @@
+# sdd-cloud settings for this repository (tools/sdd-cloud/docs/plan.md section 3; spec FR-53).
+# Everything repository-specific for running SDD stages as Cloud Run jobs is here. The project ID
+# and bucket name are the owner's and are not in this file (spec Q3).
+base_branch: chore/sdd-factory-setup
+driver: tools/sdd.py
+manifest: features.yml
+region: australia-southeast1
+driver_inputs: [features.yml, workflows/, prompts/, tools/, agent.env, .specify/, .claude/, governance/]
+snapshot_exclude: [test-results/]
+worktree_ignored_keep: [.specify/feature.json, .specify/workflows/runs/, .sdd-verify/]
+# The stage the next action runs -> heavy or light (ADR-SDDC-06). A retry runs from the failed step
+# to the next gate, and a revision runs to the gate after it, so a stage is heavy when that stretch
+# builds or tests the product. Every stage `sdd-cloud run` can choose must be listed:
+# tools/sdd-cloud/tests/test_stage_classes.py derives them from the workflows the driver launches.
+stage_classes:
+  heavy:
+    - implement                      # after the tasks gate
+    - convergence                    # round 2, after the convergence gate
+    - "revise:convergence"
+    - "revise:pr"
+    - "retry:build"                  # sdd-feature.yml's build loop
+    - "retry:build-rounds"           # sdd-feature-governed.yml's build rounds; a step that fails in
+    - "retry:another-round"          # the second or a later round retries its whole loop
+    - "retry:build-rounds-2"
+    - "retry:another-round-2"
+    - "retry:implement"
+    - "retry:verify"
+    - "retry:repair"
+    - "retry:fix"
+    - "retry:reverify"
+    - "retry:converge"
+    - "retry:converge-check"
+    - "retry:round2-needed"          # may start round 2
+    - "retry:round2"
+    - "retry:implement-2"
+    - "retry:verify-2"
+    - "retry:repair-2"
+    - "retry:fix-2"
+    - "retry:reverify-2"
+    - "retry:converge-2"
+    - "retry:round3-needed"          # DEC-SDDC-PR80-01: below 80% of tasks ticked, a third set of
+    - "retry:round3"                 # build rounds. A retry of any step in this block re-runs the
+    - "retry:below-80-accepted"      # whole block, which builds (the workflow's own comment), so
+    - "retry:round3-build"           # each is heavy, as round 2's are (T102)
+    - "retry:build-rounds-3"
+    - "retry:another-round-3"
+    - "retry:implement-3"
+    - "retry:verify-3"
+    - "retry:repair-3"
+    - "retry:fix-3"
+    - "retry:reverify-3"
+    - "retry:pr-ready"
+    - "retry:review-pr"              # the pr review runs the full test suite once
+  light:
+    - constitution                   # phase 6, FR-68: the C-0 run the starter queues (T118)
+    - replan                         # phase 6, FR-69: a replanning run the starter queues after land (T123)
+    - intake                         # phase 6, FR-64: drafts the baseline from an intent file (T124)
+    - specify
+    - plan
+    - tasks
+    - finish
+    - "revise:spec"
+    - "revise:plan"
+    - "revise:tasks"
+    - "revise:constitution"
+    - "revise:replan"
+    - "retry:stage-specify"
+    - "retry:specify"
+    - "retry:expect-specify"
+    - "retry:clarify"
+    - "retry:review-spec"
+    - "retry:stage-plan"
+    - "retry:plan"
+    - "retry:expect-plan"
+    - "retry:checklist"
+    - "retry:resolve-checklist"
+    - "retry:review-plan"
+    - "retry:stage-tasks"
+    - "retry:tasks"
+    - "retry:expect-tasks"
+    - "retry:analyze"
+    - "retry:review-tasks"
+    - "retry:finish"
+    - "retry:constitution"           # the constitution and replanning runs (C-0, R-*)
+    - "retry:roadmap"
+    - "retry:review-constitution"
+    - "retry:revise-constitution"
+    - "retry:update-roadmap"
+timeouts: {heavy: 24h, light: 6h}          # spec Q11
+slots: {total: 10, heavy: 10}                # spec Q11
+# The Cloud Run vCPU budget (T080). The owner, 22 Dec 2026: the project's Cloud Run CPU quota in
+# australia-southeast1 is 200 and could not be raised, so "update the setup to change max vCPU to 200".
+# Nothing starts unless what runs plus what it needs stays within max; the rest waits in the queue.
+# heavy and light must equal Terraform's heavy_cpu and light_cpu (owner.tfvars, or their defaults 8 and 2).
+vcpu: {max: 200, heavy: 8, light: 2}
+records: []                                # owner-record destinations: the owner names them (plan section 3)
+nightly: {command: "npm ci --silent && npm run test:e2e", schedule: "0 1 * * *", timezone: Australia/Sydney}  # spec Q12
+coordination: {mode: delegated, features_from: governance/decisions/agent-delegation.yaml}  # spec Q8; drafts when DLG-001 does not cover
+image_extra_tools: [bicep]                 # npm run test:infra needs it
+laptop_only: []                            # spec FR-58, Q13: empty since the owner accepted cloud pictures (8 Dec 2026); a laptop check runs at each pr gate (tasks T071, T072)
+# The gate suite (spec FR-59, FR-60; DEC-SDDC-GATE-01, the owner, 11 Dec 2026: 8 shards). The job runs
+# shards + 1 tasks, so gate_suite_shards in the Terraform must say the same number. {shard}, {shards},
+# {report} and {specs} are filled in by the job. The browser specs are the feature's new or changed
+# specs under browser_folder and the smoke set of WVR-E2E-01 (prompts/implement-guardrails.md).
+# deadline_minutes (T097): a task stops its command this long after it started and stores what it has, so a
+# shard that hangs still reports. Keep it under the job's timeout (gate_suite_timeout, 1800s in the Terraform),
+# with a minute to store the results: F-037's slowest shard took 1,694 s (11 Dec 2026).
+# extra_branches (T098): branches the tests read by name, which the job's checkout would otherwise lack:
+# tests/system/accountability-offline.test.ts runs `git merge-base HEAD main`.
+# balance: time (T100): each shard gets about the same seconds of test files, from the times in earlier reports under
+# .sdd/coordinator/gate-suite/, longest file first. Without earlier times, or without this key, vitest splits by count.
+gate_suite:
+  shards: 8
+  deadline_minutes: 29
+  extra_branches: [main]
+  balance: time
+  # known_cloud_failures (T101): test files that fail only in the cloud job, each with why. The report shows them
+  # apart from other failures; they still fail the suite. Add one only from its failure message (task-<n>/report.json
+  # next to the report), and only when it passes on the laptop. Empty until then.
+  known_cloud_failures: []
+  setup: npm ci --silent
+  unit: npx vitest run --shard={shard}/{shards} --reporter=default --reporter=json --outputFile.json={report}
+  browser: npx playwright test --config tests/e2e/playwright.config.ts {specs}
+  browser_folder: tests/e2e/
+  browser_always: [sign-in.spec.ts, shell-frame.spec.ts, shell-navigation.spec.ts, route-guard.spec.ts,
+                   register-list-and-pages.spec.ts, framework-form.spec.ts, style-guide-access.spec.ts]
+# The merge step (spec FR-61; the owner approved tools/sdd-cloud/docs/phase5-numbers-inventory.md on 11 Dec 2026).
+# When the feature and the base both took numbers of a series since their merge base, the feature's move after the
+# base's, in lines the feature added only. {n} marks the number in each pattern. set_as finds the numbers a series
+# has taken, and is rewritten in the set_in files only. written_as lists the forms that surely name the series; the
+# step rewrites them anywhere. maybe_as lists bare forms that may mean something else (specs cite "SIM §13" and
+# "catalogue v2.7.0"): never rewritten, listed for a person. last_taken_as names the base's last number.
+# never_rewrite: the human-owned paths of AGENTS.md, packs (history), and the driver's files; the dependency files
+# too, because a dependency version can look like a pack version. generated: the regeneration step rebuilds them.
+merge_step:
+  never_rewrite: [AGENTS.md, CLAUDE.md, .specify/memory/constitution.md, .github/, .claude/, governance/, policy/,
+                  .gitleaks.toml, .spectral.yaml, .dependency-cruiser.cjs, features.yml, agent.env, workflows/,
+                  prompts/, tools/, package.json, package-lock.json]
+  # Every path `npm run generate` writes (generate-pack.ts outputPlaces, generate:names, SCENARIO_FOLDER). During the
+  # merge they take the base's copy and are regenerated (spec FR-62); a write anywhere else stops the step.
+  generated: [data/synthetic/answer-key/, data/synthetic/generated/, data/synthetic/seeds/, data/synthetic/inputs/,
+              data/synthetic/directory/generation-log.json, data/synthetic/config/invented-names.json,
+              tests/scenarios/f009/]
+  regenerate: npm run generate                     # needs the worktree's node_modules (npm ci once if it has none)
+  seed_record: seed-record                         # the driver's `sdd seed-record F-NNN`, after the merge commit (WVR-SEED-01)
+  approvals: governance/approvals/
+  stop_for: [G2]
+  numbers:
+    - series: pack version                         # DEC-F028-01: the next minor version after the base's
+      rule: minor
+      set_in: [data/synthetic/config/pack.json]
+      set_as: '"packVersion": "{n}"'
+      written_as: ['"packVersion": "{n}"', '"packVersion":"{n}"', '"const": "{n}"', "pack {n}", "Pack {n}",
+                   "pack version {n}", 'toBe("{n}")']
+      last_taken_as: 'BASE_PACK_VERSION = "{n}"'   # tests/helpers/pack-version.ts
+      maybe_as: ["{n}"]
+    - series: architecture sections
+      rule: integer
+      set_in: [docs/architecture/architecture.md]
+      set_as: "## {n}."                            # "## 22. F-024" and its "### 22.1" parts
+      written_as: ["architecture.md` §{n}", "architecture.md §{n}", "architecture §{n}", "Architecture §{n}"]
+      maybe_as: ["§{n}"]
+    - series: record-store rules
+      rule: integer
+      set_in: [mocks/record-store/SPEC.md, mocks/record-store/description.ts]
+      set_as: "RS-{n}"
+      written_as: ["RS-{n}"]
+    - series: seed-routing rules
+      rule: integer
+      set_in: [data/synthetic/config/seed-routing.json]
+      set_as: '"ruleId": "R{n}"'
+      written_as: ['"ruleId": "R{n}"']
+
+# The merge train (spec FR-63): `sdd-cloud train F-A F-B F-C` builds one throwaway branch per feature, each with the
+# ones before it merged in, and runs a gate suite on each at once. Each car's suite runs gate_suite.shards + 1
+# tasks, so a full train needs max_cars times that within the project's Cloud Run CPU quota. Under vcpu.max 200,
+# 2 cars (144 vCPU, plus 9 kept free) is the most that can run at once (T080, 22 Dec 2026; it was 3).
+train:
+  max_cars: 2
+  link: [node_modules]                           # each car's folder borrows the main checkout's packages

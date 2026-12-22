@@ -1,0 +1,19 @@
+# What each stage may load. Owner: tech lead. Approved versions and hashes are in governance/baseline/BASELINE-MANIFEST.md.
+version: 2.7.0
+always: [".specify/memory/constitution.md", "AGENTS.md", "governance/harness/guardrails.md"]
+stages:
+  intake:       [governance/baseline/**]
+  constitution: [governance/baseline/**, governance/harness/*.md, governance/gates/gate-catalogue.yaml, governance/standards/README.md, governance/packs/constitution/**]
+  specify:      [governance/baseline/**, governance/harness/glossary.yaml, governance/regulatory/**, governance/standards/data-classification-privacy-standard.md]
+  clarify:      ["specs/{feature}/spec.md", governance/baseline/**, governance/harness/glossary.yaml]
+  plan:         ["specs/{feature}/spec.md", docs/adr/**, docs/architecture/**, governance/harness/glossary.yaml, governance/standards/**, governance/semantics/**, governance/regulatory/**, governance/gates/gate-catalogue.yaml]
+  checklist:    ["specs/{feature}/spec.md", "specs/{feature}/plan.md", governance/gates/gate-catalogue.yaml, governance/standards/**, governance/harness/glossary.yaml]
+  tasks:        ["specs/{feature}/spec.md", "specs/{feature}/plan.md", "specs/{feature}/data-model.md", "specs/{feature}/contracts/**", governance/semantics/integration-catalogue.yaml]
+  analyze:      ["specs/{feature}/**"]
+  implement:    ["specs/{feature}/tasks.md", "specs/{feature}/plan.md", "specs/{feature}/contracts/**", "<files named in task>", "<the standard for the area being changed, from governance/standards/>", governance/standards/code-readability-standard.md, governance/harness/glossary.yaml, governance/semantics/**]
+  converge:     ["specs/{feature}/**", "<source folders>", "<test folders>"]
+  release:      ["governance/packs/**", "governance/approvals/**", "<run book>"]
+  defect:       ["<defect report>", "specs/{feature}/**", "<run book>"]
+reference_on_demand:
+  - {source: "<approved vendor docs URL list>", trust: untrusted}
+untrusted_never_instructions: true

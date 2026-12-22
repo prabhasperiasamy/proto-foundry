@@ -1,0 +1,106 @@
+# Checks on the harness itself: skills, registers, hooks, workflows, secrets and policy.
+#
+# STATUS: every tool below has been run locally against these configs (versions in the comments).
+# The workflow itself has NOT run on GitHub yet: run it on a throwaway branch before making
+# it a required check, and get each tool approved in governance/agentic/agent-inventory.yaml.
+# Actions and containers are pinned to a commit or digest; update the hash and the comment together.
+name: harness-quality
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  harness-checks:
+    name: Skills, registers and hooks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml jsonschema yamllint
+      - name: Skills meet the Agent Skills specification and have test cases
+        run: python3 governance/scripts/check_skills.py
+      - name: Registers match their schemas and link to each other
+        run: python3 governance/scripts/check_registers.py
+      - name: Guardrail hooks block what they should
+        run: python3 governance/scripts/test_hooks.py
+      - name: YAML is well formed
+        run: |
+          yamllint -d "{extends: relaxed, rules: {line-length: disable}}" governance .github/workflows
+
+  workflow-lint:
+    name: CI workflows are valid and safe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: actionlint
+        uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
+        with:
+          args: -color
+      - name: zizmor
+        run: pipx run zizmor==1.* .github/workflows   # pin the exact version at G3
+
+  secrets-and-test-data:
+    name: No secrets, no real mail domains in test data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks
+        uses: docker://zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f # v8.30.1
+        with:
+          args: detect --source . --config .gitleaks.toml --redact
+
+  contracts-and-layers:
+    name: API contracts and architecture boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Spectral (only when contracts exist)
+        run: |
+          # Contracts sit in contracts/ once merged and in specs/<feature>/contracts/ while a feature is open.
+          files=$(find contracts specs -path '*contracts*' \( -name '*.yaml' -o -name '*.yml' -o -name '*.json' \) 2>/dev/null || true)
+          if [ -n "$files" ]; then
+            npx --yes @stoplight/spectral-cli@6.17.1 lint $files --ruleset .spectral.yaml
+          fi
+      - name: dependency-cruiser (only when code exists)
+        run: |
+          folders=""
+          for folder in apps services connectors packages; do
+            if [ -d "$folder" ]; then folders="$folders $folder"; fi
+          done
+          if [ -n "$folders" ]; then
+            status=0
+            output=$(npx --yes dependency-cruiser@18.9.0 $folders --config .dependency-cruiser.cjs 2>&1) || status=$?
+            echo "$output"
+            # With a TypeScript version it does not support, the tool reads no files and still passes.
+            if echo "$output" | grep -q "(0 modules"; then
+              echo "dependency-cruiser checked nothing. Is the TypeScript version one it supports?"; exit 1
+            fi
+            exit "$status"
+          fi
+
+  residency-policy:
+    name: Region policy and its tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Policy unit tests
+        uses: docker://openpolicyagent/conftest@sha256:0e77cdf7c1fcde035f3c579e4aaa6664ee2a8be5777eaa9af9f520cdd02280c0 # v0.71.1
+        with:
+          args: verify --policy policy

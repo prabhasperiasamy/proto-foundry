@@ -1,0 +1,58 @@
+schema_version: "1.0"
+extension:
+  id: "govgates"
+  name: "Governance Gates"
+  version: "2.1.0"
+  description: "Gate checks, traceability and gate-pack preparation around the core SDD stages."
+  author: "<your team>"
+  license: "Proprietary"
+requires:
+  speckit_version: ">=0.12.0"
+provides:
+  commands:
+    - name: "speckit.govgates.check"
+      file: "commands/check.md"
+      description: "Check that the gate needed for the next stage is approved and not stale"
+    - name: "speckit.govgates.trace"
+      file: "commands/trace.md"
+      description: "Run the traceability check for the active feature"
+    - name: "speckit.govgates.pack"
+      file: "commands/pack.md"
+      description: "Prepare the gate pack for human review (never approves)"
+hooks:
+  before_specify:
+    command: "speckit.govgates.check"
+    optional: false
+    description: "G0 and G1 must be approved before a feature spec"
+  before_plan:
+    command: "speckit.govgates.check"
+    optional: false
+    description: "G2 must be approved before planning"
+  before_converge:
+    command: "speckit.govgates.check"
+    optional: false
+    description: "G4 must be approved before convergence"
+  before_tasks:
+    command: "speckit.govgates.check"
+    optional: false
+    description: "G3 must be approved before tasks"
+  before_implement:
+    command: "speckit.govgates.check"
+    optional: false
+    description: "G4 must be approved before implementation"
+  after_specify:
+    command: "speckit.govgates.pack"
+    optional: false
+    description: "Prepare G2 pack and stop"
+  after_plan:
+    command: "speckit.govgates.pack"
+    optional: false
+    description: "Prepare G3 pack and stop"
+  after_tasks:
+    command: "speckit.govgates.trace"
+    optional: false
+    description: "Traceability check after tasks"
+  after_implement:
+    command: "speckit.govgates.trace"
+    optional: false
+    description: "Traceability incl. tests after implementation"

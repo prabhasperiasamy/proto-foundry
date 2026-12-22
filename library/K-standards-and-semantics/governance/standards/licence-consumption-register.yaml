@@ -1,0 +1,23 @@
+# Licence and consumption register. Owner: cost owner. Change by pull request.
+# Every licence and usage charge the design depends on (rule FO-03, NFR-LIC-02).
+# Quantities and prices are filled by people from the licence review; agents never estimate a price.
+# held:  yes (client already holds it) | no (new) | to_confirm
+# class: build | run        (proposed; finance confirms - rule FO-05)
+version: 2.7.0
+owner: cost-owner
+currency: AUD
+items:
+  - {id: LIC-001, item: "Microsoft 365 licences (E5 or E7) for hub users", held: to_confirm, quantity: "<n>", unit_cost: "<...>", class: run, needed_for: "Sign-in, Outlook, Teams, SharePoint, Purview labels", note: "Confirm which SKU the client holds; role management depends on it"}
+  - {id: LIC-002, item: "Power Apps premium use for Dataverse", held: to_confirm, quantity: "<n>", unit_cost: "<...>", class: run, needed_for: "Dataverse as system of record", note: "NFR-LIC-02 names this as an item to check. Also check whether a custom frontend reading Dataverse changes the licence needed"}
+  - {id: LIC-003, item: "Dataverse capacity (database, file, log)", held: to_confirm, quantity: "<GB>", unit_cost: "<...>", class: run, needed_for: "Year-3 volumes plus seven years of audit (NFR-CAP-01)"}
+  - {id: LIC-004, item: "Copilot Studio usage", held: to_confirm, quantity: "<messages or credits per month>", unit_cost: "<...>", class: run, needed_for: "Ask, briefing pack, AI capture", note: "Capped (NFR-AI-09)"}
+  - {id: LIC-005, item: "Power BI viewing rights", held: to_confirm, quantity: "<n>", unit_cost: "<...>", class: run, needed_for: "Dashboards (FS-RPT-04 access method)"}
+  - {id: LIC-006, item: "Power Automate premium connectors", held: to_confirm, quantity: "<n>", unit_cost: "<...>", class: run, needed_for: "Custom connectors to mocks and approved systems"}
+  - {id: LIC-007, item: "Azure hosting for custom services (compute, gateway, key vault, monitoring)", held: "no", quantity: "<per environment>", unit_cost: "<...>", class: run, needed_for: "Backend-for-frontend and connectors", note: "Needed by decisions D10 and D11; subject to the client's approval"}
+  - {id: LIC-008, item: "Azure hosting for the simulation mock hub", held: "no", quantity: "<per environment>", unit_cost: "<...>", class: build, needed_for: "SIM-MCK-02"}
+  - {id: LIC-009, item: "Simulation tenant licences", held: to_confirm, quantity: "<n>", unit_cost: "<...>", class: build, needed_for: "SIM section 4.2 (assumption A6)"}
+  - {id: LIC-010, item: "Third-party SaaS API tiers", held: "no", quantity: "<...>", unit_cost: "<...>", class: run, needed_for: "None at MVP; add one line per product when approved (SAAS-11)"}
+  - {id: LIC-011, item: "Data warehouse compute and storage", held: to_confirm, quantity: "<...>", unit_cost: "<...>", class: run, needed_for: "None at MVP"}
+  - {id: LIC-013, item: "Dynamics 365, Power Pages and Azure integration services (sandbox use only)", held: to_confirm, quantity: "<...>", unit_cost: "<...>", class: build, needed_for: "Sandbox mode for CON-19, CON-21, CON-22; none is live at MVP"}
+  - {id: LIC-014, item: "Microsoft 365 licence features used for role management (E5 or E7)", held: to_confirm, quantity: "<n>", unit_cost: "<...>", class: run, needed_for: "Groups, access reviews, privileged access (NFR-SEC-A13)"}
+  - {id: LIC-012, item: "Coding agents and models used for development", held: to_confirm, quantity: "<seats or tokens>", unit_cost: "<...>", class: build, needed_for: "AI-assisted development (FO-17)"}

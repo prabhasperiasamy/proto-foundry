@@ -1,0 +1,66 @@
+name: sdd-gates
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+# Values that come from the pull request (branch names, author) are passed to the scripts
+# as environment variables, never pasted into a command, so a crafted branch name cannot
+# run code here. Actions are pinned to a commit; update the hash and the comment together.
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    env:
+      BASE_REF: ${{ github.base_ref }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Baseline hashes
+        run: |
+          if [ -f governance/baseline/BASELINE-MANIFEST.md ]; then
+            python3 governance/scripts/check_gate.py --baseline
+          fi
+      - name: Gate approvals for changed artifacts
+        env:
+          GITHUB_HEAD_REF: ${{ github.head_ref }}
+        run: python3 governance/scripts/check_gate.py --ci --base "origin/$BASE_REF" --pr-author "$PR_AUTHOR"
+      - name: Traceability for changed features
+        run: |
+          for f in $(git diff --name-only "origin/$BASE_REF...HEAD" | grep -oE '^specs/[0-9]{3}' | sort -u | cut -d/ -f2); do
+            if [ -f specs/$f*/tasks.md ]; then
+              python3 governance/scripts/check_traceability.py --feature "$f" --stage tasks
+            fi
+          done
+      - name: Data residency (Australian regions only)
+        run: |
+          if [ -f governance/standards/technology-radar.yaml ]; then
+            python3 governance/scripts/check_residency.py
+          fi
+      - name: Microsoft Graph scopes are in the permission register
+        run: |
+          if [ -f governance/standards/graph-permission-register.yaml ]; then
+            python3 governance/scripts/check_graph_scopes.py
+          fi
+      - name: Tests exist for the requirements of features being built
+        run: |
+          for f in $(git diff --name-only "origin/$BASE_REF...HEAD" | grep -E '^(apps|services|connectors|packages)/' >/dev/null && git rev-parse --abbrev-ref HEAD | grep -oE '^[0-9]{3}' || true); do
+            if [ -f specs/$f*/tasks.md ]; then
+              python3 governance/scripts/check_traceability.py --feature "$f" --stage implement
+            fi
+          done
+      - name: Protected files changed by an agent
+        run: |
+          # The list of human-owned paths is the one the hooks use (.claude/hooks/protected_paths.py).
+          CHANGED=$(git diff --name-only "origin/$BASE_REF...HEAD" | python3 .claude/hooks/protected_paths.py --check-list || true)
+          # Agents commit under the developer's name, so look at the commit trailers and message as well as the author.
+          AUTHORS=$(git log --format='%an %ae %(trailers:key=Co-Authored-By,valueonly) %b' "origin/$BASE_REF..HEAD" | grep -Ei 'copilot|claude|\[bot\]|agent|noreply@anthropic|generated with' || true)
+          if [ -n "$CHANGED" ] && [ -n "$AUTHORS" ]; then
+            echo "Human-owned files changed in a PR with agent commits:"; echo "$CHANGED"; exit 1
+          fi

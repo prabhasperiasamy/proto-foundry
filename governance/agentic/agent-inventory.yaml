@@ -1,0 +1,71 @@
+# Agent inventory (agent bill of materials). Owner: security lead. Change by pull request.
+# Every agent, model, MCP server, extension and third-party skill used to build this product,
+# with where it processes data. Nothing may be used until its entry is "approved" (rule AP-01).
+# People fill this in from vendor documentation and contracts; agents never fill in a location.
+# status: proposed | approved | retired
+version: 2.5.0
+owner: security-lead
+review: "at every release and on any version change (AP-23)"
+
+coding_agents:
+  - name: "<for example GitHub Copilot coding agent>"
+    version: "<pin>"
+    used_for: "<stages>"
+    model: "<model and version>"
+    processing_location: "<region(s) where prompts and code are processed>"
+    data_retention: "<what the vendor keeps, and for how long>"
+    trains_on_our_data: "<yes / no, with the contract reference>"
+    access_from_outside_australia: "<yes / no / unknown>"
+    allowed_data: "Repository source and synthetic data only (AP-04 to AP-07)"
+    tools: "see governance/harness/tool-policy.yaml"
+    approved_by: "<security lead, compliance owner>"
+    status: proposed
+  - name: "<for example Claude Code>"
+    version: "<pin>"
+    used_for: "<stages>"
+    model: "<model and version>"
+    processing_location: "<...>"
+    data_retention: "<...>"
+    trains_on_our_data: "<...>"
+    access_from_outside_australia: "<...>"
+    allowed_data: "Repository source and synthetic data only"
+    tools: "see governance/harness/tool-policy.yaml; .claude/settings.json"
+    approved_by: "<...>"
+    status: proposed
+
+mcp_servers:        # must match governance/mcp-allowlist.yaml
+  - {name: github, access: read-only, credentials: "scoped token, no client tenant access", processing_location: "<...>", sees_product_data: false, status: proposed}
+  - {name: docs-search, access: read-only, credentials: none, processing_location: "<...>", sees_product_data: false, status: proposed}
+
+spec_kit:
+  cli_version: "<pin; re-test the preset, extension and workflow on this version>"
+  presets: [{id: governed-sdd, source: "this library, folder C", version: "2.7.0"}]
+  extensions: [{id: govgates, source: "this library, folder H", version: "<...>"}]
+  community_extensions: []   # add one line per extension after vetting (AP-17): name, source, version, reviewer, date
+
+third_party_skills: []       # add one line per skill after vetting (AP-17)
+
+# Tools used to BUILD AND CHECK the harness itself (see harness-tooling-matrix.yaml).
+# sends_data_outside: no | yes | optional | unknown - whether the tool sends file content to a model
+#   or cloud service. For "yes" and "optional", only synthetic data may be given to it.
+# licence: as listed in the source matrix; verify before adoption.
+# Every entry is "proposed" until the security lead approves it under component-vetting-policy.md.
+development_tools:
+  - {name: "Anthropic skill-creator", used_for: "Create, test and improve skills", sends_data_outside: "yes", licence: "Apache-2.0 (verify)", status: proposed, note: "Test runs go through a model. Trialled here with synthetic prompts only"}
+  - {name: "gh skill publish --dry-run", used_for: "Validate skills against the Agent Skills specification", sends_data_outside: "no", licence: "MIT", status: proposed, note: "GitHub CLI preview feature"}
+  - {name: "Gitleaks", used_for: "Secret scanning and the no-real-mail-domain rule", sends_data_outside: "no", licence: "MIT", status: proposed}
+  - {name: "OPA / Conftest", used_for: "Region allow list for infrastructure code", sends_data_outside: "no", licence: "Apache-2.0", status: proposed}
+  - {name: "Spectral", used_for: "API contract lint", sends_data_outside: "no", licence: "Apache-2.0", status: proposed}
+  - {name: "dependency-cruiser", used_for: "Layering rules for the TypeScript code", sends_data_outside: "no", licence: "MIT", status: proposed}
+  - {name: "actionlint", used_for: "Lint CI workflows", sends_data_outside: "no", licence: "MIT", status: proposed}
+  - {name: "zizmor", used_for: "Security lint for CI workflows", sends_data_outside: "no", licence: "MIT", status: proposed}
+  - {name: "yamllint", used_for: "Lint YAML registers and config", sends_data_outside: "no", licence: "GPL-3.0", status: proposed, note: "Used as a CI tool only; not linked into the product"}
+  - {name: "check-jsonschema", used_for: "Optional second validator for the registers", sends_data_outside: "no", licence: "Apache-2.0 (verify)", status: proposed}
+  - {name: "Dev Proxy", used_for: "Simulate Microsoft Graph throttling and errors", sends_data_outside: "no", licence: "MIT", status: proposed}
+  - {name: "Pact", used_for: "Contract tests for connectors", sends_data_outside: "no", licence: "MIT", status: proposed}
+  - {name: "promptfoo", used_for: "Automate eval cases and red-team runs", sends_data_outside: "yes", licence: "MIT", status: proposed, note: "Calls a model provider; check processing location"}
+  - {name: "Snyk Agent Scan", used_for: "Scan agents, MCP servers and skills", sends_data_outside: "yes", licence: "see repository", status: proposed, note: "Uses the vendor's service"}
+  - {name: "Cisco Skill Scanner", used_for: "Scan skills and command markdown", sends_data_outside: "optional", licence: "see repository", status: proposed, note: "The optional model judge sends skill content out; keep it off"}
+
+in_product_ai:               # the AI that ships inside the hub; approved under NFR-AI-11, not here
+  - {name: "Copilot Studio assistant", catalogue_id: SYS-009, note: "Listed for completeness; governed by the AI NFRs and review E09"}

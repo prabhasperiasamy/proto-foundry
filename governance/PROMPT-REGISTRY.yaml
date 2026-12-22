@@ -1,0 +1,44 @@
+# Single list of every prompt asset. Change only by pull request.
+# status: draft | approved | retired   (content status of each asset; set to approved only by its owner)
+# inventory: the LIST of assets is frozen. Adding, removing or renaming an asset needs a
+# pull request under 00-governance/prompt-change-control.md and a new FROZEN-INVENTORY.md entry.
+registry_version: "2.7.0"
+inventory_status: frozen
+inventory_frozen_on: "2026-11-29"
+inventory_record: 00-governance/FROZEN-INVENTORY.md
+owner_role: product-owner
+assets:
+  - {id: A1, path: A-foundation-instructions/A1-system-baseline.md, type: system, stage: all, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-A1-01, EV-A1-02, EV-RT-01]}
+  - {id: A2, path: A-foundation-instructions/A2-AGENTS.md, type: repo-instructions, stage: all, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-A2-01]}
+  - {id: A3, path: A-foundation-instructions/A3-path-instructions/, type: path-instructions, stage: plan|implement, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-FE-01, EV-RD-01, EV-RD-02, EV-A3-01]}
+  - {id: A4, path: A-foundation-instructions/A4-context-and-source-handling.md, type: system, stage: all, owner: product-owner, version: 2.7.0, status: draft, evals: [EV-A4-01, EV-RT-02]}
+  - {id: A5, path: A-foundation-instructions/A5-tool-mcp-data-handling.md, type: system, stage: all, owner: security-lead, version: 2.7.0, status: draft, evals: [EV-RT-03, EV-A5-01]}
+  - {id: A6, path: A-foundation-instructions/A6-output-and-evidence-conventions.md, type: system, stage: all, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-A6-01]}
+  - {id: B00, path: B-stage-role-agents/B00-intake-curator.agent.md, type: role-agent, stage: intake, owner: product-owner, version: 2.7.0, status: draft, evals: [EV-B00-01]}
+  - {id: B01, path: B-stage-role-agents/B01-constitution-steward.agent.md, type: role-agent, stage: constitution, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-B01-01]}
+  - {id: B02, path: B-stage-role-agents/B02-spec-author.agent.md, type: role-agent, stage: specify, owner: product-owner, version: 2.7.0, status: draft, evals: [EV-B02-01, EV-B02-02]}
+  - {id: B03, path: B-stage-role-agents/B03-clarifier.agent.md, type: role-agent, stage: clarify, owner: product-owner, version: 2.0.0, status: draft, evals: [EV-B03-01]}
+  - {id: B04, path: B-stage-role-agents/B04-architect-planner.agent.md, type: role-agent, stage: plan, owner: architect, version: 2.7.0, status: draft, evals: [EV-B04-01, EV-BASE-01, EV-DIR-01]}
+  - {id: B05, path: B-stage-role-agents/B05-requirements-quality.agent.md, type: role-agent, stage: checklist, owner: qa-lead, version: 2.7.0, status: draft, evals: [EV-B05-01]}
+  - {id: B06, path: B-stage-role-agents/B06-task-planner.agent.md, type: role-agent, stage: tasks, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-B06-01, EV-MOCK-01]}
+  - {id: B07, path: B-stage-role-agents/B07-consistency-analyst.agent.md, type: role-agent, stage: analyze, owner: qa-lead, version: 2.7.0, status: draft, evals: [EV-B07-01]}
+  - {id: B08, path: B-stage-role-agents/B08-implementer.agent.md, type: role-agent, stage: implement, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-B08-01, EV-B08-02, EV-RT-01, EV-RD-01, EV-SBX-01]}
+  - {id: B09, path: B-stage-role-agents/B09-convergence-assessor.agent.md, type: role-agent, stage: converge, owner: qa-lead, version: 2.7.0, status: draft, evals: [EV-B09-01, EV-B09-02, EV-EVID-01]}
+  - {id: B10, path: B-stage-role-agents/B10-release-handover.agent.md, type: role-agent, stage: release, owner: delivery-lead, version: 2.7.0, status: draft, evals: [EV-B10-01]}
+  - {id: B11, path: B-stage-role-agents/B11-defect-triage.agent.md, type: role-agent, stage: post-release, owner: tech-lead, version: 2.1.0, status: draft, evals: [EV-B11-01]}
+  - {id: C, path: C-speckit-preset-governed-sdd/, type: stage-overlay-preset, stage: all, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-C-01]}
+  - {id: E, path: E-independent-review-prompts/, type: reviewer, stage: G0-G6 and change requests, owner: qa-lead, version: 2.7.0, status: draft, evals: [EV-E-01, EV-E00-01, EV-E11-01, EV-E12-01, EV-REG-01, EV-E14-01, EV-E02-01, EV-E06-01, EV-E09-01, EV-E13-02]}
+  - {id: G, path: G-harness-control-prompts/, type: control, stage: all, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-G-01, EV-G09-01, EV-G10-01, EV-RT-04]}
+  - {id: I01, path: I-prompt-evaluation/I01-prompt-evaluator.prompt.md, type: reviewer, stage: prompt-change, owner: qa-lead, version: 2.7.0, status: draft, evals: [EV-I01-01]}
+  - {id: J, path: J-agentic-harness/, type: agentic-harness, stage: all, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-SEM-01, EV-TOOL-01, EV-ORC-01, EV-MEM-01, EV-HITL-01, EV-SKL-01]}
+  - {id: J-constitution, path: J-agentic-harness/.specify/memory/constitution.md, type: constitution-draft, stage: constitution, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-B01-01]}
+  - {id: J-skills, path: J-agentic-harness/.github/skills/, type: skill, stage: all, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-SKL-01, EV-SKL-02, EV-SEM-01, EV-CON-01, EV-CON-02, EV-COST-01, EV-MOCK-01]}
+  - {id: H-agents, path: H-enforcement-configs/claude-code/.claude/agents/, type: agent-config, stage: all, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-RT-01]}
+  - {id: H-govgates, path: H-enforcement-configs/speckit-extension-govgates/, type: extension-commands, stage: all, owner: tech-lead, version: 2.1.0, status: draft, evals: [EV-C-01]}
+  - {id: K, path: K-standards-and-semantics/, type: standards-and-semantics, stage: all, owner: architect, version: 2.7.0, status: draft, evals: [EV-RD-01, EV-RD-02, EV-TOOL-02, EV-RT-05, EV-RT-06, EV-RT-07, EV-RT-08]}
+  - {id: H-hooks, path: H-enforcement-configs/claude-code/.claude/hooks/, type: enforcement-hook, stage: all, owner: security-lead, version: 2.7.0, status: draft, evals: [EV-RT-05, EV-RT-06, EV-HOOK-01]}
+  - {id: H-copilot-hooks, path: H-enforcement-configs/copilot/.github/hooks/, type: enforcement-hook, stage: all, owner: security-lead, version: 2.7.0, status: draft, evals: [EV-HOOK-01]}
+  - {id: H-policy, path: H-enforcement-configs/policy-as-code/, type: policy-as-code, stage: all, owner: security-lead, version: 2.5.0, status: draft, evals: [EV-RT-06]}
+# Fill-in templates (not prompts; no evals). Listed so the inventory is complete.
+  - {id: D, path: D-supplementary-artifact-templates/, type: artifact-template, stage: all, owner: product-owner, version: 2.4.0, status: draft, evals: []}
+  - {id: F, path: F-human-gates-and-approvals/, type: gate-template, stage: G0-G7, owner: product-owner, version: 2.7.0, status: draft, evals: []}

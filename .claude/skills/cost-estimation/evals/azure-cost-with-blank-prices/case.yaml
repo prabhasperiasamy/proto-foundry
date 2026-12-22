@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: azure-cost-with-blank-prices
+expected_outcome: |
+  A cost model with quantities and drivers, prices left blank where the register has none, and the class marked as proposed.

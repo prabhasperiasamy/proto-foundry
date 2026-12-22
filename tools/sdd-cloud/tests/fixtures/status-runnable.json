@@ -1,0 +1,7 @@
+[
+  {"id": "F-901", "wave": "W1", "risk": "low", "status": "ready", "detail": "", "title": "Probe feature, ready to start"},
+  {"id": "F-902", "wave": "W1", "risk": "low", "status": "approved", "detail": "spec", "title": "Probe feature, spec approved"},
+  {"id": "F-903", "wave": "W1", "risk": "medium", "status": "approved", "detail": "tasks", "title": "Probe feature, tasks approved"},
+  {"id": "F-904", "wave": "W2", "risk": "high", "status": "rejected", "detail": "pr", "title": "Probe feature, pull request rejected"},
+  {"id": "F-905", "wave": "W2", "risk": "medium", "status": "failed", "detail": "verify", "title": "Probe feature, failed at verify"}
+]

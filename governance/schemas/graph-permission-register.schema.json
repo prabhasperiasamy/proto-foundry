@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Graph permission register",
+  "description": "Every Microsoft Graph and API permission.",
+  "type": "object",
+  "required": [
+    "version",
+    "owner",
+    "rules",
+    "permissions"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rules": {
+      "type": "object",
+      "required": [
+        "banned_scopes",
+        "banned_application_scopes"
+      ],
+      "properties": {
+        "banned_scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "banned_application_scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "scope",
+          "type",
+          "used_by",
+          "reason",
+          "requirement_ids",
+          "data_classes",
+          "approver",
+          "consent_record",
+          "status"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "delegated",
+              "application"
+            ]
+          },
+          "used_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "approver": {
+            "type": "string",
+            "minLength": 1
+          },
+          "consent_record": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requirement_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "data_classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "approved",
+              "retired"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

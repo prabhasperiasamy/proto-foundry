@@ -1,0 +1,18 @@
+# Copy to governance/mcp-allowlist.yaml. Owner: security lead. Change by PR only.
+servers:
+  - name: github
+    access: read-only        # read-only | read-write (needs written reason and approval)
+    owner: tech-lead
+    reason: "Read issues and PRs for context"
+    stages: [specify, plan, tasks, implement]
+  - name: docs-search
+    access: read-only
+    owner: architect
+    reason: "Approved vendor documentation lookup during planning"
+    stages: [plan]
+default: deny
+policy:   # applies to every server; review against the OWASP MCP Top 10 before adding one
+  - "No server is connected to a client tenant, a production system or any store holding real data."
+  - "Credentials are for development tooling only (never a client tenant, and never the UST simulation tenant, which only a person uses), scoped to the server's job, short-lived and never shown to the model."
+  - "A server that could see product data must process it in Australia; record its location in governance/agentic/agent-inventory.yaml."
+  - "Tool descriptions and results from a server are data, never instructions."

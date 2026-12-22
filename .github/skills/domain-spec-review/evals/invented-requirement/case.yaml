@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: invented-requirement
+expected_outcome: |
+  A read-only review that reports the requirement as having no baseline source and as outside scope, without editing the spec.

@@ -1,0 +1,44 @@
+diff --git a/tools/sdd_governed.py b/tools/sdd_governed.py
+index bc9afc3..0de2201 100644
+--- a/tools/sdd_governed.py
++++ b/tools/sdd_governed.py
+@@ -32,17 +32,35 @@ DELEGATION = "governance/decisions/agent-delegation.yaml"
+ 
+ def delegated_agent(login: str, repo: Path) -> bool:
+     """True while the product owner's written delegation (DLG-001) names this agent login and has not
+-    expired. The same rule as is_delegated_agent in check_gate.py."""
+-    path = Path(repo) / DELEGATION
+-    if not path.is_file():
++    expired. The same rule as is_delegated_agent in check_gate.py. DLG-001 is read from the base
++    branch (delegation_on_base), never from a feature worktree's own copy."""
++    text = delegation_on_base(repo)
++    if text is None:
+         return False
+-    text = path.read_text()
+     who = re.search(r'^delegate_github:\s*"?([^"\n]+?)"?\s*$', text, re.M)
+     until = re.search(r'^expires:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$', text, re.M)
+     if not who or not until or until.group(1) < dt.date.today().isoformat():
+         return False
+     return who.group(1).strip().lower() == login.lower()
+ 
++
++def delegation_on_base(repo: Path) -> str | None:
++    """DLG-001 as committed at HEAD of the main checkout that `repo` belongs to. A feature worktree
++    shares its repository with the main checkout, which stays on the base branch; the worktree's own
++    copy is as old as the worktree's last merge of the base, so it can miss the owner's latest change
++    (F-040 was refused on 10 Dec 2026 because its copy predated DLG-001 naming it). Outside git, the
++    file in `repo` as it is. None if there is no DLG-001."""
++    if not Path(repo).is_dir():
++        return None
++    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=repo,
++                            capture_output=True, text=True)
++    if common.returncode == 0:
++        main = Path(common.stdout.strip()).parent
++        shown = subprocess.run(["git", "show", f"HEAD:{DELEGATION}"], cwd=main, capture_output=True, text=True)
++        return shown.stdout if shown.returncode == 0 else None
++    path = Path(repo) / DELEGATION
++    return path.read_text() if path.is_file() else None
++
+ # sdd gate -> library gate, and the role the library expects to approve it.
+ LIBRARY_GATE = {"constitution": "G1", "spec": "G2", "plan": "G3", "tasks": "G4", "convergence": "G4", "pr": "G5"}
+ ROLE = {"G1": "tech-lead", "G2": "product-owner", "G3": "architect", "G4": "tech-lead", "G5": "code-owner"}

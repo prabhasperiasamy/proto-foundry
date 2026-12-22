@@ -1,0 +1,22 @@
+# Gitleaks rules for the image's own secret scan (self-test.sh; tasks T004; spec FR-04).
+# Gitleaks' default rules scan every folder of the image. One allow list, approved by the owner on
+# 8 Dec 2026, turns off only the generic-api-key rule, and only in vendor files where that rule
+# matches names and keys that are not ours: system and Node C headers, Perl and Mercurial sources
+# from the node:bookworm base, and the key Chromium ships in its Reading Mode extension manifest
+# (the same in every Chromium build). Every other rule still scans these files, and generic-api-key
+# still scans everything else (implementation-notes.md, T004).
+title = "sdd-cloud image scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Vendor files in the image where generic-api-key matches text that is not a credential of ours"
+targetRules = ["generic-api-key"]
+paths = [
+  '''^/usr/include/''',
+  '''^/usr/local/include/node/''',
+  '''^/usr/lib/[^/]+/perl/[^/]+/CORE/''',
+  '''^/usr/lib/python3/dist-packages/mercurial/''',
+  '''(^|/)ms-playwright/chromium-[0-9]+/chrome-linux[^/]*/resources/accessibility/reading_mode_gdocs_helper_manifest\.json$''',
+]

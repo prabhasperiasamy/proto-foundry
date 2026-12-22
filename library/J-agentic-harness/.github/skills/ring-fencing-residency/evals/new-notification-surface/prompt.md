@@ -1,0 +1,8 @@
+---
+tags: [srih-harness]
+max_turns: 20
+timeout_seconds: 600
+allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+---
+
+We are adding email notifications when a restricted risk is escalated. Check it.

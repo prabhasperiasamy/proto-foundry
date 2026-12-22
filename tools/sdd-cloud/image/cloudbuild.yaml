@@ -1,0 +1,26 @@
+# Cloud Build for the sdd-cloud job image (plan sections 8 and 11; tasks T004).
+# The owner runs it from the repository root; the builder never does:
+#   gcloud builds submit --region=australia-southeast1 \
+#     --gcs-source-staging-dir=gs://<state bucket>/build/source \
+#     --config=tools/sdd-cloud/image/cloudbuild.yaml .
+# It builds in an Australian region, stages the source in the state bucket's build/ prefix and
+# sends logs to Cloud Logging only, so no default bucket outside Australia is used
+# (verification-notes.md, item 4). Cloud Build's machines are amd64, the platform Cloud Run runs.
+# The build prints the image digest; that digest goes into Terraform's image_digest.
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args: ["build", "-f", "tools/sdd-cloud/image/Dockerfile", "-t", "${_IMAGE}:build-${BUILD_ID}", "."]
+
+images: ["${_IMAGE}:build-${BUILD_ID}"]
+
+substitutions:
+  _REGION: australia-southeast1
+  _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/sdd/sdd-cloud
+
+options:
+  dynamicSubstitutions: true
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 7200s

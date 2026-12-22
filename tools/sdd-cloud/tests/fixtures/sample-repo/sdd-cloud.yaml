@@ -1,0 +1,14 @@
+# sdd-cloud.yaml of the synthetic sample repository (tasks T053; spec FR-53, SC-09). Synthetic.
+# Every value that belongs to a repository differs from the product repository's own file, so the
+# portability test shows sdd-cloud takes each one from here: the base branch, where the driver and
+# the manifest are, the driver's inputs, the region and the snapshot's left-out paths.
+base_branch: trunk
+driver: ops/sdd/sdd.py
+manifest: plan/features.yaml
+region: australia-southeast2
+driver_inputs: [plan/features.yaml, ops/sdd/]
+snapshot_exclude: [out/]
+worktree_ignored_keep: [.specify/feature.json, .specify/workflows/runs/, .sdd-verify/]
+stage_classes:
+  heavy: [implement, convergence, "revise:pr", "retry:implement", "retry:verify", "retry:fix", "retry:converge"]
+  light: [specify, plan, tasks, "revise:spec", "revise:plan", "revise:tasks", finish]

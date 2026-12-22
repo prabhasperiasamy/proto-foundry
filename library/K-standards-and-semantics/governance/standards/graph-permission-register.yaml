@@ -1,0 +1,74 @@
+# Microsoft Graph and API permission register. Owner: security lead. Change by pull request.
+# A scope may be used in code only after its entry here is approved (rule MS-06).
+# governance/scripts/check_graph_scopes.py fails CI when code or a manifest uses a scope
+# that is not listed under "permissions" with status: approved.
+#
+# type:   delegated (acts as the signed-in user) | application (acts with no user)
+# status: proposed | approved | retired
+# The entries below are PROPOSED from the baseline features. None is approved yet.
+version: 2.7.0
+owner: security-lead
+rules:
+  application_permissions_need: "ADR + security lead + client approval"
+  banned_scopes:               # never allowed in any form
+    - Mail.ReadWrite
+    - Mail.ReadBasic.All
+    - Calendars.ReadWrite
+    - Sites.FullControl.All
+    - Directory.ReadWrite.All
+  banned_application_scopes:   # allowed only as delegated (own account); never application-wide (NFR-SEC-A07)
+    - Mail.Read
+    - Calendars.Read
+
+permissions:
+  - scope: User.Read
+    type: delegated
+    used_by: "apps/web sign-in"
+    reason: "Read the signed-in user's own profile"
+    requirement_ids: [NFR-SEC-A01]
+    data_classes: [general-personal]
+    approver: "<security lead>"
+    consent_record: "<link to admin or user consent record>"
+    status: proposed
+
+  - scope: Mail.Read
+    type: delegated
+    used_by: "Outlook capture (save an email)"
+    reason: "Read the email the user chose to save to the hub"
+    requirement_ids: [FS-CAP-01, NFR-SEC-A07, NFR-PRV-03]
+    data_classes: [sensitive, general-personal]
+    approver: "<security lead>"
+    consent_record: "<...>"
+    status: proposed
+    note: "Own mailbox only, opt-in, revocable. Confirm whether an Outlook add-in or a flow is used (FS-CAP-01)"
+
+  - scope: Calendars.Read
+    type: delegated
+    used_by: "Calendar match"
+    reason: "Read the user's own calendar to suggest interactions"
+    requirement_ids: [FS-CAP-03, NFR-PRV-03]
+    data_classes: [general-personal]
+    approver: "<security lead>"
+    consent_record: "<...>"
+    status: proposed
+
+  - scope: Sites.Selected
+    type: application
+    used_by: "Folder set-up per scope and sensitivity (CON-05, service identity). Reading and writing documents is done as the signed-in user"
+    reason: "Create and permission folders in the hub's own SharePoint sites only"
+    requirement_ids: [FS-ACC-07, NFR-SEC-A10]
+    data_classes: [sensitive, restricted]
+    approver: "<security lead>"
+    consent_record: "<...>"
+    status: proposed
+    note: "Preferred over tenant-wide site scopes (MS-08). Confirm the design at G3"
+
+  - scope: "api://<bff-app-id>/access_as_user"
+    type: delegated
+    used_by: "apps/web calling the backend-for-frontend"
+    reason: "The only scope the browser normally requests (FE-08)"
+    requirement_ids: [NFR-SEC-A01]
+    data_classes: []
+    approver: "<security lead>"
+    consent_record: "<...>"
+    status: proposed

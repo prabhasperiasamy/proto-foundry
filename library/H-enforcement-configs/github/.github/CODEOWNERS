@@ -1,0 +1,52 @@
+# Human owners. Requires 'Require review from Code Owners' in the branch ruleset.
+*                                   @<org>/<dev-team>
+/.specify/memory/constitution.md    @<org>/<tech-leads> @<org>/<architects>
+/governance/baseline/               @<org>/<product-owners>
+/governance/approvals/              @<org>/<product-owners> @<org>/<tech-leads> @<org>/<architects>
+/governance/decisions/              @<org>/<product-owners>
+/governance/scripts/                @<org>/<tech-leads> @<org>/<security>
+/governance/harness/                @<org>/<tech-leads> @<org>/<security>
+/governance/harness/glossary.yaml   @<org>/<product-owners>
+/governance/mcp-allowlist.yaml      @<org>/<security>
+/governance/charter.md              @<org>/<product-owners>
+/governance/gates/                  @<org>/<tech-leads>
+/governance/standards/              @<org>/<architects>
+/governance/standards/security-standard.md             @<org>/<security>
+/governance/standards/graph-permission-register.yaml   @<org>/<security>
+/governance/standards/data-classification-privacy-standard.md  @<org>/<compliance>
+/governance/standards/finops-cost-standard.md          @<org>/<cost-owners>
+/governance/standards/licence-consumption-register.yaml @<org>/<cost-owners>
+/governance/semantics/              @<org>/<product-owners> @<org>/<architects>
+/governance/regulatory/             @<org>/<compliance>
+/governance/agentic/                @<org>/<security>
+/governance/schemas/                @<org>/<tech-leads>
+/policy/                            @<org>/<security> @<org>/<architects>
+/.gitleaks.toml                     @<org>/<security>
+/.spectral.yaml                     @<org>/<architects>
+/.dependency-cruiser.cjs            @<org>/<architects>
+/specs/**/spec.md                   @<org>/<product-owners>
+/specs/**/plan.md                   @<org>/<architects>
+/specs/**/threat-model.md           @<org>/<security>
+/apps/web/src/**/auth/              @<org>/<security>
+/services/**/auth/                  @<org>/<security>
+/environments/                      @<org>/<architects> @<org>/<security>
+/contracts/                         @<org>/<architects>
+/infra/                             @<org>/<architects> @<org>/<ops>
+/connectors/                        @<org>/<architects>
+/services/**/access/                @<org>/<security> @<org>/<compliance>
+/tests/ring-fencing/                @<org>/<compliance>
+/solutions/                         @<org>/<architects>
+/.github/                           @<org>/<tech-leads> @<org>/<security>
+/.claude/                           @<org>/<tech-leads> @<org>/<security>
+/AGENTS.md                          @<org>/<tech-leads>
+/CLAUDE.md                          @<org>/<tech-leads>
+/.specify/presets/                  @<org>/<tech-leads>
+/.specify/extensions/               @<org>/<tech-leads>
+/.specify/extensions.yml            @<org>/<tech-leads>
+/governance/prompts/                @<org>/<tech-leads> @<org>/<security>
+/governance/gate-model.md           @<org>/<product-owners> @<org>/<tech-leads>
+/governance/templates/              @<org>/<tech-leads>
+/governance/evals/                  @<org>/<tech-leads>
+# The last matching line wins, so the narrower .github paths come after the general one.
+/.github/skills/                    @<org>/<tech-leads>
+/.github/hooks/                     @<org>/<tech-leads> @<org>/<security>

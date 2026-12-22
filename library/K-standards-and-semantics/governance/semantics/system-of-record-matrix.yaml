@@ -1,0 +1,27 @@
+# System-of-record matrix. Owner: product owner. Change by pull request.
+# Which system is the MASTER for each kind of data (rule DS-01). Every other copy is read-only.
+# Taken from the Functional Specification section 3 and section 5.2. Entries marked "to_confirm"
+# need a decision in the design workshop.
+version: 2.4.0
+owner: product-owner
+entries:
+  - {data: "Hub user identity, group membership, account status", master: "Microsoft Entra ID (SYS-001)", hub_holds: "A paired internal Person record, kept in step by directory sync (FS-DM-09)", status: baseline}
+  - {data: "Organisation (department, agency, branch, company)", master: "Hub - Dataverse Account (SYS-006)", hub_holds: master, status: baseline}
+  - {data: "Person, external (stakeholder contact; work details only)", master: "Hub - Dataverse Contact (SYS-006)", hub_holds: master, status: baseline}
+  - {data: "Person, internal (client staff)", master: "Microsoft Entra ID for identity; hub for relationship data", hub_holds: "Paired record (FS-DM-09)", status: baseline}
+  - {data: "Interaction, Link, Issue, Position and versions, Commitment, Risk, Assessment, Relationship Assignment", master: "Hub - Dataverse (SYS-006)", hub_holds: master, status: baseline}
+  - {data: "Document content", master: "SharePoint Online (SYS-004)", hub_holds: "Pointer only: URL and drive item ID (MS-15)", status: baseline}
+  - {data: "Document sensitivity label", master: "Microsoft Purview label on the file (SYS-010)", hub_holds: "Mapped sensitivity level (DC-04)", status: baseline}
+  - {data: "Email and meeting source", master: "Outlook mailbox (SYS-002) and calendar (SYS-021)", hub_holds: "The confirmed interaction and a source link; not a second mailbox", status: to_confirm}
+  - {data: "Ring-fence scopes and restricted-field rules", master: "Client compliance (signed rules document)", hub_holds: "Settings (FS-ACC-11)", status: baseline}
+  - {data: "Taxonomies, roles, thresholds, AI field modes", master: "Hub settings (client settings solution)", hub_holds: master, status: baseline}
+  - {data: "Audit history of hub records", master: "Hub - Dataverse audit; Microsoft 365 audit for reads of other records", hub_holds: master, status: baseline}
+  - {data: "Security alerts", master: "Client security monitoring tool (SYS-011)", hub_holds: "Nothing; the hub sends logs", status: baseline}
+  - {data: "Privileged access approvals", master: "Client privileged access tool (SYS-012)", hub_holds: "Elevation log for the access report (FS-ACC-10)", status: baseline}
+  - {data: "Public directory and policy items (Release 2)", master: "The approved public source (SYS-013)", hub_holds: "Suggestions only, confirmed by a person (NFR-INT-04)", status: baseline}
+  - {data: "Reporting measures", master: "One shared semantic model (DS-18)", hub_holds: "Definition and owner", status: proposed}
+  - {data: "Warehouse copies of hub data", master: "Hub", hub_holds: "The warehouse is a read-only copy with source record ID and load time (DS-15)", status: proposed}
+not_held:   # the hub is never the master of, and never stores, these (FS-DM-07, FS 1.5)
+  - "Customer, premises, billing or metering data"
+  - "Health or life-support information"
+  - "Government or financial identifiers, personal contact details"

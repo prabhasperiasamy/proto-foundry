@@ -1,0 +1,18 @@
+#!/bin/sh
+# sdd-cloud commit guard (spec FR-25, K7, K8; plan decision D14).
+#
+# `sdd-cloud run` makes this folder the hooks path of one feature's worktree while the cloud holds
+# the feature, and `pull` removes it. A commit there would fork the branch the job is building on.
+#
+# The hook asks the lease copy, not the hooks path: once the laptop has no lease copy for the
+# feature (it was pulled, or the lease was broken), commits go through again.
+
+# The worktree is .sdd/worktrees/<feature>, and its main checkout holds .sdd/cloud/leases.
+feature=$(basename "$(git rev-parse --show-toplevel)")
+main_checkout=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
+
+if [ -f "$main_checkout/.sdd/cloud/leases/$feature.json" ]; then
+    echo "sdd-cloud: $feature is held by the cloud. Bring it back first: sdd-cloud pull $feature" >&2
+    exit 1
+fi
+exit 0

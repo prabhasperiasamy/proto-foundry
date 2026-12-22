@@ -1,0 +1,129 @@
+diff --git a/tools/sdd.py b/tools/sdd.py
+--- a/tools/sdd.py
++++ b/tools/sdd.py
+@@ -84,8 +84,44 @@
+ 
+ def audit(event: str, fid: str, **kw) -> None:
+     SDD.mkdir(exist_ok=True)
+-    with _lock, open(SDD / "audit.jsonl", "a") as f:
++    with _lock, open(audit_file(), "a") as f:
+         f.write(json.dumps({"at": now(), "event": event, "feature": fid, **kw}) + "\n")
++
++
++# sdd-cloud adapter (tools/sdd-cloud/docs/plan.md section 9). With none of SDD_AUDIT_FILE,
++# SDD_CLOUD_JOB and SDD_RUN_ENVIRONMENT set, the driver behaves exactly as before.
++def audit_file() -> Path:
++    """A1: a cloud job writes its audit events to its own file (SDD_AUDIT_FILE), one per execution,
++    so two executions never append to the same file. sdd-cloud merges the files when it reads them."""
++    named = os.environ.get("SDD_AUDIT_FILE")
++    if not named:
++        return SDD / "audit.jsonl"
++    path = Path(named) if Path(named).is_absolute() else ROOT / named
++    path.parent.mkdir(parents=True, exist_ok=True)
++    return path
++
++
++def in_cloud_job() -> bool:
++    """True inside a sdd-cloud job, which sets SDD_CLOUD_JOB=1."""
++    return os.environ.get("SDD_CLOUD_JOB") == "1"
++
++
++def cloud_lease(fid) -> dict | None:
++    """A3: the laptop's copy of a cloud lease. While it exists the cloud holds the feature.
++    A job ignores it, because the job is the holder."""
++    return None if in_cloud_job() else jread(SDD / "cloud" / "leases" / f"{fid}.json")
++
++
++def refuse_if_cloud(fid) -> None:
++    """A5: for the commands that change a feature without checking its status first."""
++    if cloud_lease(fid):
++        die(f"{fid} is held by the cloud. Bring it back first: sdd-cloud pull {fid}")
++
++
++def run_environment_lines() -> list[str]:
++    """A6: a pack made in a cloud job states where it ran and with which browser (sdd-cloud FR-57)."""
++    named = os.environ.get("SDD_RUN_ENVIRONMENT")
++    return [f"- run environment: {named}"] if named else []
+ 
+ 
+ def git(*args, cwd=ROOT, check=True) -> str:
+@@ -267,7 +303,10 @@
+ 
+ 
+ def status_of(fid, f) -> tuple[str, str]:
+-    """(status, detail). blocked ready awaiting approved rejected failed running done replanning closed."""
++    """(status, detail). blocked ready awaiting approved rejected failed running done replanning closed cloud."""
++    lease = cloud_lease(fid)
++    if lease:   # sdd-cloud A4: the commands that need another status now refuse by themselves
++        return "cloud", f"{lease.get('state', '')} {lease.get('run_id', '')}".strip()
+     s = load_state(fid)
+     if s.get("closed"):
+         return "closed", ""
+@@ -423,7 +462,7 @@
+     blocking: list[str] = []
+     branch = git("rev-parse", "--abbrev-ref", "HEAD", cwd=wt, check=False)
+     out = [f"# Review pack: {fid} / {gate} gate", "", f"- worktree: `{wt}`", f"- branch: `{branch}`",
+-           f"- generated: {now()}", ""]
++           f"- generated: {now()}", *run_environment_lines(), ""]
+     base = s.get("base_ref") or "HEAD"
+ 
+     if gate in ("constitution", "replan"):
+@@ -544,7 +583,7 @@
+             rc = read(wt / ".sdd-verify" / "verify.exit").strip()
+             if rc != "0":
+                 blocking.append("verification failed" if rc else "verification did not run")
+-            out += [f"## Verification exit code: `{rc or 'n/a'}`", "```",
++            out += [f"## Verification exit code: `{rc or 'n/a'}`", *run_environment_lines(), "```",
+                     *read(wt / ".sdd-verify" / "verify.log").splitlines()[-25:], "```", "",
+                     "## Changes since base", "```", git("diff", "--stat", base, cwd=wt, check=False) or "(none tracked)",
+                     git("status", "--short", cwd=wt, check=False), "```", ""]
+@@ -799,6 +838,8 @@
+ 
+ 
+ def entry_checks_due() -> list[str]:
++    if in_cloud_job():   # sdd-cloud A2: wave entry checks run on the laptop only
++        return []
+     msgs = []
+     ids = [w["id"] for w in _CTX["waves"]]
+     for i, w in enumerate(_CTX["waves"]):
+@@ -811,6 +852,8 @@
+ 
+ def reconcile() -> list[str]:
+     """Close finished constitution/replan runs, then settle waves; repeat until nothing changes."""
++    if in_cloud_job():   # sdd-cloud A2: closing a run merges into the base, which stays on the laptop
++        return []
+     msgs = []
+     for _ in range(20):
+         closed = []
+@@ -1039,6 +1082,7 @@
+ 
+ 
+ def cmd_reject(a) -> int:
++    refuse_if_cloud(a.id)   # sdd-cloud A5
+     load_manifest()
+     gate = a.gate or awaiting_gate(a.id)
+     if not a.message:
+@@ -1146,6 +1190,7 @@
+     """Throw away a run that has not been merged (its worktree, branch, decisions and review packs)
+     so that it can be started again from nothing."""
+     import shutil
++    refuse_if_cloud(a.id)   # sdd-cloud A5
+     load_manifest()
+     s = load_state(a.id)
+     if not s:
+@@ -1173,6 +1218,7 @@
+ def cmd_rebind(a) -> int:
+     """Governed repository: re-approve an earlier gate for files that changed after you approved it,
+     without re-running the stage. Shows what changed and asks first."""
++    refuse_if_cloud(a.id)   # sdd-cloud A5
+     load_manifest()
+     s = load_state(a.id)
+     wt = Path(s.get("worktree", ""))
+@@ -1214,6 +1260,7 @@
+ 
+ 
+ def mark_merged(fid: str) -> int:
++    refuse_if_cloud(fid)   # sdd-cloud A5
+     load_manifest()
+     s = load_state(fid)
+     wt = Path(s.get("worktree", ""))

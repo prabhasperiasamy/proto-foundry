@@ -1,0 +1,149 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Edit(./.specify/memory/constitution.md)",
+      "Edit(./governance/baseline/**)",
+      "Edit(./governance/approvals/**)",
+      "Edit(./governance/decisions/**)",
+      "Edit(./governance/scripts/**)",
+      "Edit(./.claude/skills/**)",
+      "Edit(./.github/skills/**)",
+      "Edit(./governance/mcp-allowlist.yaml)",
+      "Edit(./governance/harness/**)",
+      "Edit(./.github/workflows/**)",
+      "Edit(./.github/CODEOWNERS)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/hooks/**)",
+      "Edit(./AGENTS.md)",
+      "Edit(./CLAUDE.md)",
+      "Edit(./.specify/presets/**)",
+      "Edit(./.specify/extensions/**)",
+      "Edit(./.specify/extensions.yml)",
+      "Edit(./governance/standards/**)",
+      "Edit(./governance/semantics/**)",
+      "Edit(./governance/regulatory/**)",
+      "Edit(./governance/agentic/**)",
+      "Edit(./governance/gates/**)",
+      "Edit(./governance/charter.md)",
+      "Edit(./.github/instructions/**)",
+      "Edit(./governance/schemas/**)",
+      "Edit(./.github/hooks/**)",
+      "Edit(./policy/**)",
+      "Edit(./.gitleaks.toml)",
+      "Edit(./.spectral.yaml)",
+      "Edit(./.dependency-cruiser.cjs)",
+      "Edit(./governance/prompts/**)",
+      "Edit(./governance/templates/**)",
+      "Edit(./governance/evals/**)",
+      "Edit(./governance/gate-model.md)",
+      "Edit(./governance/trace-prefixes.txt)",
+      "Edit(./governance/*.yaml)",
+      "Edit(./.github/**)",
+      "Edit(./.claude/**)",
+      "Edit(./environments/**)",
+      "Edit(./.specify/templates/**)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push origin main *)",
+      "Bash(git push origin master *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh release *)",
+      "Bash(gh api * -X DELETE *)",
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)",
+      "Bash(kubectl apply *)",
+      "Bash(kubectl delete *)",
+      "Bash(az * create *)",
+      "Bash(az * delete *)",
+      "Bash(aws * delete*)",
+      "Bash(gcloud * delete *)",
+      "Bash(curl * | sh)",
+      "Bash(curl * | bash)",
+      "Bash(rm -rf *)",
+      "Bash(az deployment *)",
+      "Bash(azd up *)",
+      "Bash(azd deploy *)",
+      "Bash(pac solution import *)",
+      "Bash(pac auth create *)",
+      "Bash(az login *)",
+      "Bash(az login)",
+      "Bash(pac auth *)",
+      "Bash(m365 login *)",
+      "Bash(m365 login)",
+      "Bash(azd auth *)",
+      "Bash(az * update *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(npm install *)",
+      "Bash(pip install *)",
+      "Bash(uv add *)",
+      "Bash(gh pr create *)",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "allow": [
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(python3 governance/scripts/check_gate.py *)",
+      "Bash(python3 governance/scripts/check_traceability.py *)",
+      "Bash(npm test *)",
+      "Bash(npm run lint *)",
+      "Bash(pytest *)",
+      "Bash(python3 governance/scripts/check_residency.py *)",
+      "Bash(python3 governance/scripts/check_graph_scopes.py *)",
+      "Bash(npm run typecheck *)",
+      "Bash(npm run build *)",
+      "Bash(python3 governance/scripts/check_skills.py *)",
+      "Bash(python3 governance/scripts/check_registers.py *)",
+      "Bash(python3 governance/scripts/test_hooks.py *)",
+      "Bash(.specify/scripts/bash/*)",
+      "Bash(python3 governance/scripts/*)",
+      "Bash(npm ci*)",
+      "Bash(npm run *)",
+      "Bash(npm test*)",
+      "Bash(git rev-parse*)",
+      "Bash(git branch --show-current*)",
+      "Bash(shasum *)",
+      "Bash(bash .specify/scripts/bash/*)",
+      "Bash(uv run governance/scripts/*)",
+      "Bash(npx vitest *)",
+      "Bash(npx playwright test *)"
+    ],
+    "defaultMode": "default"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect_paths.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_content.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_bash.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

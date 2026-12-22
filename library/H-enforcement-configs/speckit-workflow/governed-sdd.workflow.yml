@@ -1,0 +1,69 @@
+schema_version: "1.0"
+workflow:
+  id: "governed-sdd"
+  name: "Governed SDD cycle"
+  version: "2.1.0"
+  author: "<your team>"
+  description: "Full SDD path with a human gate after every stage. Rejection stops the run."
+requires:
+  speckit_version: ">=0.12.0"
+inputs:
+  spec:
+    type: string
+    required: true
+    prompt: "Feature scope, naming the baseline IDs in scope"
+  integration:
+    type: string
+    default: "auto"
+steps:
+  - id: specify
+    command: speckit.specify
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "{{ inputs.spec }}"
+  - id: clarify
+    command: speckit.clarify
+    integration: "{{ inputs.integration }}"
+  - id: g2
+    type: gate
+    message: "G2: review spec.md and the G2 pack. Add the approval record before approving."
+    options: [approve, reject]
+    on_reject: abort
+  - id: plan
+    command: speckit.plan
+    integration: "{{ inputs.integration }}"
+  - id: checklist
+    command: speckit.checklist
+    integration: "{{ inputs.integration }}"
+  - id: g3
+    type: gate
+    message: "G3: review plan, architecture views, ADRs, threat model, connector specifications, cost model and reviews E02/E03/E04/E07/E12/E14 (E09, E13 where they apply)."
+    options: [approve, reject]
+    on_reject: abort
+  - id: tasks
+    command: speckit.tasks
+    integration: "{{ inputs.integration }}"
+  - id: analyze
+    command: speckit.analyze
+    integration: "{{ inputs.integration }}"
+  - id: g4
+    type: gate
+    message: "G4: review tasks.md, analysis report and traceability. Approve only with no Critical findings."
+    options: [approve, reject]
+    on_reject: abort
+  - id: implement
+    command: speckit.implement
+    integration: "{{ inputs.integration }}"
+  - id: g5
+    type: gate
+    message: "G5: review and merge the PR(s) on GitHub (humans only), then approve here."
+    options: [approve, reject]
+    on_reject: abort
+  - id: converge
+    command: speckit.converge
+    integration: "{{ inputs.integration }}"
+  - id: g6
+    type: gate
+    message: "G6: accept convergence or send gaps back."
+    options: [approve, reject]
+    on_reject: abort

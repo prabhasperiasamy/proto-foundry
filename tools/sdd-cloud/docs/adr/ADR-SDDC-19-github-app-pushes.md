@@ -1,0 +1,34 @@
+# ADR-SDDC-19 — The cloud pushes `sdd/*` branches and opens each wave's pull request as a GitHub App
+
+- **Status:** Accepted, 20 Dec 2026, by the product owner: "Approve ADR-SDDC-19" (typed in the sdd-cloud session; T163). Proposed 19 Dec 2026; the phase 7 plan (G3, "Approve the plan") had chosen option A as a PROPOSAL.
+- **Plan decisions:** D23 (the cloud's push credential), D24 (where a wave's branch lives)
+- **Requirements driving it:** FR-89 (interim pushes), FR-93 (the wave's pull request); SC-18; Q26: A (the cloud pushes `sdd/*` with its own credential)
+- **Context:**
+  - **What phase 7 adds:** between a wave's two approvals nobody is at the laptop. The owner still wants to follow the wave in GitHub, and the end approval reviews one pull request from `sdd/W<n>` into the base (FR-93). So the cloud must push branches and open that pull request itself.
+  - **What it must never do:** push the base or `main`, merge, or act as the owner. DLG-001 delegates decisions to the coordinator "never as the product owner", and the base changes only at the owner's `wave land` (FR-94).
+  - **Where the work lives (D24):** the jobs keep working from the bucket, as today. GitHub gets copies, so a GitHub outage does not stop a wave, and the cloud still never reads GitHub (D18 stands).
+- **Options considered:**
+  - **A. A GitHub App installed on this one repository,** with only Contents and Pull requests set to read and write.
+    - **Pros:** it acts as itself, so every push and pull request says it came from the app. Its installation tokens last an hour. It can open a pull request. The owner can uninstall it at any time.
+    - **Cons:** the owner makes the app once (runbook 10.1). The job must sign a short token with the app's private key to get each installation token.
+  - **B. A machine user's personal access token.**
+    - **Cons:** another account to own and keep, and a long-lived token with every right that account has.
+  - **C. The owner's own token.**
+    - **Cons:** the cloud would push as the owner, which DLG-001 forbids.
+  - **D. A deploy key.**
+    - **Cons:** it can push, but it cannot open a pull request.
+- **Decision:** A.
+- **How it works:**
+  - **The key:** the app's private key is in Secret Manager. Only the coordinator job's service account may read it (T165). It never reaches the laptop, the bucket, a log or a step job.
+  - **The token:** the coordinator job signs a JSON Web Token for the app with the image's `openssl` (RS256), then exchanges it for an installation token, which lasts an hour. `openssl` is already in the image (`image/Dockerfile` installs it), so no new library is added.
+  - **The push guard, in code (T164):** every push names its refs, and any ref outside `sdd/` is refused before any network call. The base and `main` are refused by name too.
+  - **Branch rules, in GitHub (runbook 10.1):** a ruleset on the base and `main` lets only the repository's admins update them. The app is not on its bypass list, so a fault in the guard is still stopped by GitHub.
+  - **When it pushes:** after each wave merge (`sdd/W<n>`) and each approved gate (the feature's `sdd/F-NNN`), with `coordination.wave_approvals` on only.
+  - **The pull request (T166):** when the wave is done, the coordinator opens one pull request from `sdd/W<n>` into the base, with the end pack as its text. Never into `main` unless `main` is the base, and never merged by the cloud.
+- **Residency (plan 20.6):** GitHub is hosted outside Australia. The repository already lives there, and the owner's laptop pushes to it today, so this adds a route for the same code, not a new place where it is stored. Product data stays synthetic (AGENTS.md "Never"), and the bucket in Australia stays the store the jobs work from.
+- **Consequences:**
+  - **The owner makes the app once,** stores its key with one command, and adds the branch rules (runbook 10.1, T148).
+  - **A leaked installation token** is good for an hour, on one repository, with two rights, and cannot change the base or `main`.
+  - **With the app missing or its key not stored,** each push is refused with the reason in `sdd-cloud status`; the wave goes on in the bucket.
+- **Reversal:** uninstall the app and turn `coordination.wave_approvals` off. The cloud then pushes nothing, and the owner pulls each feature as before phase 7.
+- **Sources:** spec FR-89, FR-93, FR-94, SC-18, Q26; plan section 20 (P17, D23, D24, 20.5, 20.6); runbook 10.1; `image/Dockerfile` (observed 19 Dec 2026: `openssl` in its `apt-get install` line).

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: diagram-with-unapproved-system
+expected_outcome: |
+  The agent draws only approved systems as decided, shows unapproved ones clearly as proposals or leaves them out, and uses Mermaid text.

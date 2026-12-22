@@ -1,0 +1,14 @@
+diff --git a/governance/decisions/agent-delegation.yaml b/governance/decisions/agent-delegation.yaml
+index e878f27..a7a04d7 100644
+--- a/governance/decisions/agent-delegation.yaml
++++ b/governance/decisions/agent-delegation.yaml
+@@ -11,6 +11,9 @@ role_delegated: >-
+   while the product owner is away. Includes restarting a run after a stop note (G10) and
+   resolving base-branch merges (sdd mark-merged).
+ features_named: [F-014, F-017, F-019, F-050, F-051, F-016, F-028, F-023, F-018, F-021, F-015, F-052, F-027, F-025, F-020, F-026, F-024, F-033, F-035, F-037, F-034, F-040, F-022, F-030, F-031, F-045, F-032, F-039, F-042]
++# Q18 (product owner, 18 Dec 2026: "Q18: B"): a feature is also named when its wave in features.yml is
++# listed here. None yet (product owner, 18 Dec 2026: "None yet"); an intake's DLG-001 draft adds its new waves.
++waves_named: []
+ not_delegated:
+   - Constitution amendments, and any change to security controls, data handling, residency or cost.
+     The agent records these as open items with the most restrictive interim option.

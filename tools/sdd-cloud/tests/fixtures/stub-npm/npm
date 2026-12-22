@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Stand-in for npm in the picture check tests (tasks T071). No browser runs.
+
+`npm run <script>` adds the script's name to the file SDD_STUB_NPM_LOG names, copies the files of
+the folder SDD_STUB_NPM_PICTURES into the current folder (the pictures the laptop takes), and leaves
+an untracked report, as Playwright does. It exits with SDD_STUB_NPM_EXIT (default 0).
+"""
+import os
+import shutil
+import sys
+from pathlib import Path
+
+if sys.argv[1:2] != ["run"] or len(sys.argv) != 3:
+    sys.exit(f"stub npm: unsupported command {sys.argv[1:]}")
+with open(os.environ["SDD_STUB_NPM_LOG"], "a") as log:
+    log.write(sys.argv[2] + "\n")
+shutil.copytree(os.environ["SDD_STUB_NPM_PICTURES"], ".", dirs_exist_ok=True)
+Path("playwright-report").mkdir(exist_ok=True)
+Path("playwright-report", "index.html").write_text("A synthetic report.\n")
+sys.exit(int(os.environ.get("SDD_STUB_NPM_EXIT", "0")))

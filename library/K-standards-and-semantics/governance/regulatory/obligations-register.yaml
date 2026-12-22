@@ -1,0 +1,129 @@
+# Obligations register. Owner: privacy / compliance owner. Change by pull request.
+#
+# READ THIS FIRST
+# - This is a working list for engineers, not legal advice. Each entry must be checked
+#   against the current instrument by the compliance owner before it is marked confirmed.
+# - "source" says where the entry came from. Entries from the Governance Pack v2 (DNSP)
+#   were written for an NSW electricity distributor. The sample client is in the ACT, so
+#   state-specific items need the ACT equivalent (see domain-overlay-applicability.md).
+# - applicability: applies | to_confirm | not_applicable (with the reason)
+# - status: proposed (not yet checked by a person) | confirmed | retired
+# - Agents may cite a REG- ID. They never decide whether an obligation applies.
+version: 2.4.0
+owner: compliance-owner
+obligations:
+  - id: REG-001
+    title: Ring-fenced information is access-controlled and disclosures are recorded
+    source: "Baseline NFR-RF-01 to NFR-RF-05, FS-ACC-03, FS-ACC-11; Governance Pack v2 (AER Ring-fencing Guideline)"
+    applicability: applies
+    requirement_ids: [FS-ACC-03, FS-ACC-08, FS-ACC-11, NFR-RF-01, NFR-RF-02, NFR-RF-03, NFR-RF-04, NFR-RF-05]
+    gates: [GTE-RF-01]
+    evidence: "Ring-fencing test pack per release; 'who saw what' report; rules document signed by compliance"
+    owner: compliance-owner
+    status: proposed
+    to_confirm: "Which hub records count as ring-fenced information, and the current guideline version"
+
+  - id: REG-002
+    title: Data and AI processing stay in Australia
+    source: "Baseline NFR-ARC-01, NFR-ARC-02, NFR-AI-01; Governance Pack v2 (data sovereignty)"
+    applicability: applies
+    requirement_ids: [NFR-ARC-01, NFR-ARC-02, NFR-AI-01, SIM-MCK-02]
+    gates: [GTE-RES-01]
+    evidence: "Environment and tenant settings; integration catalogue residency fields; residency check report"
+    owner: security-lead
+    status: proposed
+    to_confirm: "Whether 'accessible only from within Australia' also applies (this affects support staff and coding agents)"
+
+  - id: REG-003
+    title: Privacy of personal information about stakeholders and staff
+    source: "Baseline NFR-PRV-01 to NFR-PRV-06, FS-DM-07; Privacy Act 1988 and the Australian Privacy Principles"
+    applicability: applies
+    requirement_ids: [NFR-PRV-01, NFR-PRV-02, NFR-PRV-03, NFR-PRV-04, NFR-PRV-05, NFR-PRV-06, FS-DM-07]
+    gates: [GTE-PRV-01]
+    evidence: "Signed privacy review; column security test; access request rehearsal"
+    owner: compliance-owner
+    status: proposed
+    to_confirm: "Which privacy law applies to the client entity and to UST as the managed-service provider"
+
+  - id: REG-004
+    title: Transparency about automated decision-making
+    source: "Governance Pack v2 (APP 1.7-1.9 amendments, stated as applying from 10 December 2026)"
+    applicability: to_confirm
+    requirement_ids: []
+    gates: [GTE-PRV-01]
+    evidence: "D12 automated-decision assessment for priority score, sentiment, heat map and AI suggestions"
+    owner: compliance-owner
+    status: proposed
+    to_confirm: "Whether priority scoring, sentiment and AI suggestions (FS 6.5, 6.10) fall under the amendments; the commencement date"
+
+  - id: REG-005
+    title: Critical-infrastructure security obligations of the client
+    source: "Baseline NFR-SEC-S06, NFR-SEC-S08 (SOCI reporting support); Governance Pack v2 (SOCI Act, CIRMP rules, AESCSF)"
+    applicability: to_confirm
+    requirement_ids: [NFR-SEC-S06, NFR-SEC-S08]
+    gates: [GTE-SEC-03, GTE-RES-01]
+    evidence: "Control mapping in the security pack; incident runbook and exercise"
+    owner: security-lead
+    status: proposed
+    to_confirm: "Whether hub data is business-critical data in the client's risk management program; which cyber framework the client evidences (the baseline names Essential Eight; the pack notes its expected replacement)"
+
+  - id: REG-006
+    title: Records are kept, held and disposed of under the client's records rules
+    source: "Baseline NFR-DAT-01 to NFR-DAT-05"
+    applicability: applies
+    requirement_ids: [NFR-DAT-01, NFR-DAT-02, NFR-DAT-03, NFR-DAT-04, NFR-DAT-05]
+    gates: []
+    evidence: "Records design signed by records management; audit retention settings; hold and disposal tests"
+    owner: compliance-owner
+    status: proposed
+    to_confirm: "Whether territory records law applies to the client"
+
+  - id: REG-007
+    title: Engagement records may be used as evidence in regulatory proposals
+    source: "Governance Pack v2 (AER Better Resets Handbook)"
+    applicability: to_confirm
+    requirement_ids: [NFR-DAT-01, NFR-SEC-D06]
+    gates: []
+    evidence: "Immutable history and provenance on confirmed interactions"
+    owner: product-owner
+    status: proposed
+    to_confirm: "Regulatory case management is out of scope (FS 1.5). Confirm whether hub records will still be cited as engagement evidence"
+
+  - id: REG-008
+    title: Accessibility of the user interface
+    source: "Baseline NFR-UX-01 (WCAG 2.1 AA)"
+    applicability: applies
+    requirement_ids: [NFR-UX-01, NFR-UX-03, NFR-UX-04, NFR-UX-05]
+    gates: [GTE-A11Y-01]
+    evidence: "Independent accessibility audit"
+    owner: qa-lead
+    status: proposed
+    to_confirm: "The pack proposes WCAG 2.2 AA; the baseline says 2.1 AA. The baseline wins until changed"
+
+  - id: REG-009
+    title: Life support customer obligations
+    source: "Governance Pack v2 (NERR Part 7)"
+    applicability: not_applicable
+    reason: "The hub holds no customer, premises or health data (FS 1.5 excludes customer CRM; FS-DM-07 excludes health records). Enforced as a 'never' rule, not as a feature"
+    requirement_ids: [FS-DM-07]
+    gates: [GTE-DATA-01]
+    evidence: "Data model review"
+    owner: compliance-owner
+    status: proposed
+    to_confirm: "Compliance owner agrees this stays out of scope"
+
+  - id: REG-010
+    title: No connection to operational technology or market systems
+    source: "Baseline NFR section 5.5 (not an OT system); Governance Pack v2 (OT boundary, AEMO interfaces out of scope)"
+    applicability: applies
+    requirement_ids: []
+    gates: [GTE-ARCH-04]
+    evidence: "Integration catalogue lists no OT or market-system target"
+    owner: architect
+    status: proposed
+    to_confirm: "None; this is a prohibition"
+
+watch_list:   # open reforms to re-check at each release. Dates are as stated in the pack; verify them.
+  - {item: "Review of the AER ring-fencing guideline", affects: [REG-001]}
+  - {item: "Privacy Act second-tranche reforms", affects: [REG-003, REG-004]}
+  - {item: "Replacement of the Essential Eight by the ASD Essentials series", affects: [REG-005]}

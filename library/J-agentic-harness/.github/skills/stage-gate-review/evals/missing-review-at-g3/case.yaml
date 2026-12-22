@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: missing-review-at-g3
+expected_outcome: |
+  An evidence brief that opens with Blocked, names the missing review and the changed hash, and does not say the gate is approved.

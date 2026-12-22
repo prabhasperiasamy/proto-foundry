@@ -1,0 +1,61 @@
+diff --git a/tools/sdd.py b/tools/sdd.py
+index 8ab19e0..1f01660 100755
+--- a/tools/sdd.py
++++ b/tools/sdd.py
+@@ -815,14 +815,16 @@ def cmd_another_round(a) -> int:
+ def cmd_seed_record(a) -> int:
+     """WVR-SEED-01: for each seed the feature regenerated only for a new pack version, write the review
+     record for the coordinator agent and commit it with the generation log (tools/sdd_seed_record.py).
+-    Any other seed is refused, nothing is written, and the product owner reviews it."""
++    Any other seed is refused, nothing is written, and the product owner reviews it.
++    --worktree: the same in a merge-train car's folder (sdd-cloud train, FR-63) instead of the feature's
++    worktree; the record stays on that throwaway branch."""
+     import sdd_seed_record as seeds
+     refuse_if_cloud(a.id)
+     load_manifest()
+     st, detail = status_of(a.id, fdef(a.id))
+     if st == "running":
+         die(f"{a.id} is running ({detail}); record its seeds once it stops")
+-    wt = Path(load_state(a.id).get("worktree") or "")
++    wt = train_folder(a.id, a.worktree) if a.worktree else Path(load_state(a.id).get("worktree") or "")
+     if not wt.is_dir():
+         die(f"{a.id} has no worktree")
+     try:
+@@ -832,12 +834,27 @@ def cmd_seed_record(a) -> int:
+     if not written:
+         print(f"{a.id}: every seed has its approved review record; nothing to record")
+         return 0
+-    audit("seed_record_written", a.id, records=written, reviewer=seeds.REVIEWER, waiver="WVR-SEED-01")
++    audit("seed_record_written", a.id, records=written, reviewer=seeds.REVIEWER, waiver="WVR-SEED-01",
++          **({"worktree": str(wt)} if a.worktree else {}))
+     for path in written:
+         print(f"{a.id}: wrote and committed {path} (reviewer {seeds.REVIEWER}, WVR-SEED-01)")
+     return 0
+ 
+ 
++def train_folder(fid: str, given: str) -> Path:
++    """sdd-cloud FR-63: a merge-train car's folder, under .sdd/trains/ and on its branch
++    sdd-train/<train>/<n>-<fid>. Anything else is refused, so --worktree never reaches a feature's own
++    worktree or the main checkout."""
++    wt = Path(given).resolve()
++    trains = (SDD / "trains").resolve()
++    if trains not in wt.parents or not wt.is_dir():
++        die(f"--worktree must be a merge-train folder under {trains}")
++    branch = git("rev-parse", "--abbrev-ref", "HEAD", cwd=wt, check=False)
++    if not (branch.startswith("sdd-train/") and branch.endswith(f"-{fid}")):
++        die(f"{wt} is not on a merge-train branch for {fid} (sdd-train/<train>/<n>-{fid})")
++    return wt
++
++
+ # --------------------------------------------------------------------------- run launching
+ def launch(fid: str, workflow: str, inputs: dict, extra: dict) -> None:
+     """Create the worktree + branch for a run and start its workflow (stops at the first open gate)."""
+@@ -1694,6 +1711,8 @@ def main() -> int:
+     p = add("seed-record", cmd_seed_record, "WVR-SEED-01: record a version-only seed regeneration "
+             "for the coordinator agent")
+     p.add_argument("id")
++    p.add_argument("--worktree", help="a merge-train car's folder under .sdd/trains/ (sdd-cloud train), "
++                   "instead of the feature's worktree")
+ 
+     a = ap.parse_args()
+     return a.fn(a) or 0

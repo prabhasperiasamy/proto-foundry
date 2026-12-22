@@ -1,0 +1,18 @@
+# Memory settings. Owner: tech lead; retention values are set by the data owner.
+version: 2.2.0
+owner: tech-lead
+project_memory: [".specify/memory/constitution.md", "specs/**", "governance/decisions/**", "governance/harness/glossary.yaml"]
+handoff_memory:
+  paths: ["governance/handoffs/", "governance/stops/"]
+  retention: "<set by data owner>"
+  fields: [feature, stage, scope, baseline_version, constitution_version, checks_state, open_blockers, next_allowed_action, owner]
+evidence_memory:
+  paths: ["governance/approvals/", "governance/packs/"]
+  retention: "<set by data owner>"
+  agent_may_edit_approvals: false
+agent_native_memory:
+  enabled: false            # stays false until retention above is set and the owner approves
+  allowed_content: ["coding style preferences"]
+  forbidden_content: ["secrets", "personal data", "client confidential", "requirements", "approvals", "raw transcripts"]
+  review: "at each G6"
+session_end_required: [handoff_note, status_block]

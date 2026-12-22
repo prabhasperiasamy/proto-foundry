@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent inventory",
+  "description": "Agents, models, MCP servers and tools used for development.",
+  "type": "object",
+  "required": [
+    "version",
+    "owner",
+    "coding_agents",
+    "mcp_servers",
+    "development_tools"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "coding_agents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "processing_location",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "processing_location": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "approved",
+              "retired"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "mcp_servers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "access",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "access": {
+            "enum": [
+              "read-only",
+              "read-write"
+            ]
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "approved",
+              "retired"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "development_tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "used_for",
+          "sends_data_outside",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "used_for": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sends_data_outside": {
+            "enum": [
+              "no",
+              "yes",
+              "optional",
+              "unknown"
+            ]
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "approved",
+              "retired"
+            ]
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+diff --git a/.gitleaks.toml b/.gitleaks.toml
+index 6c99520..82fdc26 100644
+--- a/.gitleaks.toml
++++ b/.gitleaks.toml
+@@ -31,3 +31,15 @@ paths = ['''^governance/''', '''^specs/''', '''^docs/''']
+ description = "Generated synthetic pack values are not secrets (DEC-SEC-SYN-01)"
+ targetRules = ["generic-api-key"]
+ paths = ['''^data/synthetic/(seeds|answer-key|generated)/''', '''^data/synthetic/config/briefing-plan\.json$''']
++
++# Q17 (product owner, 18 Dec 2026: "Q17: A"): the synthetic data holds ids that are exactly one UUID,
++# such as the mention keys made with uuidV5 in data/synthetic/activity-layout.ts. A test log that
++# printed them made the generic rule flag 22 of them in one cloud run
++# (tools/sdd-cloud/docs/phase5-evidence.md, part C). Only the generic rule skips them, and only when
++# the whole value it flags is one UUID: a value with anything before or after the UUID still counts,
++# and every other rule still scans it.
++[[allowlists]]
++description = "A value that is exactly one UUID is a synthetic id, not a secret (Q17)"
++targetRules = ["generic-api-key"]
++regexTarget = "secret"
++regexes = ['''^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$''']

@@ -1,0 +1,25 @@
+diff --git a/.claude/settings.json b/.claude/settings.json
+index 4819a60..c182b86 100644
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -104,7 +104,19 @@
+       "Bash(npm run build *)",
+       "Bash(python3 governance/scripts/check_skills.py *)",
+       "Bash(python3 governance/scripts/check_registers.py *)",
+-      "Bash(python3 governance/scripts/test_hooks.py *)"
++      "Bash(python3 governance/scripts/test_hooks.py *)",
++      "Bash(.specify/scripts/bash/*)",
++      "Bash(python3 governance/scripts/*)",
++      "Bash(npm ci*)",
++      "Bash(npm run *)",
++      "Bash(npm test*)",
++      "Bash(git rev-parse*)",
++      "Bash(git branch --show-current*)",
++      "Bash(shasum *)",
++      "Bash(bash .specify/scripts/bash/*)",
++      "Bash(uv run governance/scripts/*)",
++      "Bash(npx vitest *)",
++      "Bash(npx playwright test *)"
+     ],
+     "defaultMode": "default"
+   },

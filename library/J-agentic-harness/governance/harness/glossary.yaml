@@ -1,0 +1,34 @@
+# Single source of business meaning. Owner per term. Change by PR.
+# Every value in <...> is a placeholder. Fill from the approved baseline; the term owner approves each entry.
+version: 2.2.0
+terms:
+  - term: "<Stakeholder>"
+    code_name: stakeholder
+    definition: "<plain one-sentence definition>"
+    owner: "<role>"
+    status: proposed          # proposed | approved | retired (a placeholder is never approved)
+    avoid: ["<contact>", "<party>"]
+    examples: ["<example>"]
+    relations:
+      - {type: belongs_to, target: organisation}
+      - {type: has_many, target: interaction}
+    source: "<doc @ version, section>"
+  - term: "<Interaction>"
+    code_name: interaction
+    definition: "<...>"
+    owner: "<role>"
+    status: proposed
+    avoid: []
+    relations:
+      - {type: involves, target: stakeholder}
+    source: "<...>"
+interpretation_decisions:   # one entry each time a disputed term or rule is settled
+  - {id: "<INT-001>", term_or_rule: "<...>", affected_ids: [], options: [], decision: "<...>", owner: "<role>", date: "<YYYY-MM-DD>", supersedes: null}
+enumerations:
+  - name: interaction_status
+    values: [planned, completed, cancelled]
+    owner: "<role>"
+units:
+  date_format: "YYYY-MM-DD"
+  currency: "<ISO code>"
+  timezone: "<IANA zone>"

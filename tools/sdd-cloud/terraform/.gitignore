@@ -1,0 +1,14 @@
+# Terraform's working files.
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# The owner's own variables (project values, spec Q3) stay out of git.
+# The example in examples/ ends in .tfvars.example, so it is still committed.
+*.tfvars
+*.tfvars.json

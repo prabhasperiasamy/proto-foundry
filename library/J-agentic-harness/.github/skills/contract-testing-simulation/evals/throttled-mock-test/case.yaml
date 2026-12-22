@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: throttled-mock-test
+expected_outcome: |
+  A fault-mode test using the throttled mode that asserts Retry-After is honoured and the item is saved exactly once.

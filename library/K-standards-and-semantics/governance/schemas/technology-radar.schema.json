@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Technology radar",
+  "description": "Approved, trial, hold and banned technology.",
+  "type": "object",
+  "required": [
+    "version",
+    "allowed_azure_regions"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "allowed_azure_regions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^australia[a-z0-9]+$"
+      }
+    }
+  }
+}

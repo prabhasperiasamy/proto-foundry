@@ -1,0 +1,438 @@
+# Integration catalogue. Owner: architect. Change by pull request.
+# Every backend the hub connects to, one entry per connector. A system with no entry may not be
+# integrated (rule IA-04). The list follows the connector inventory in the Integration Simulation
+# Specification (DRAFT, not yet approved; the version is in `source` below), section 3.2. If that inventory changes, change this file.
+#
+# connector:  the connector that reaches this system (CON-01 to CON-26). A REAL connector is built for each.
+# wave:       1 = MVP features depend on it | 2 = Release 2 features | 3 = no functional requirement yet
+# pattern:    how the hub reaches it: bff + connector | connector | platform | inbound (the system calls the hub).
+#             A direct call from the web app is never a system's pattern: the few allowed ones are listed in the plan (NFR-INT-06).
+# acts_as:    whose permissions the connector uses
+# mock:       the mock service used in SIMULATED mode (section of the Integration Simulation Specification).
+#             Every backend has one, for MVP and pilot development and integration testing.
+# sandbox:    the real test system used in SANDBOX mode: Evo-Sim (the UST tenant), a vendor test system, or none
+# data_classes: classes that MAY be sent to or read from the system (data-classification-privacy-standard.md).
+#             An empty list means none has been approved yet.
+# residency:  where the system stores and processes data. Must be Australia for any class above "public".
+# release:    when the hub may use it LIVE: F (Foundation) | MVP | R2 | R3 | none (not yet in a release)
+# status:     baseline = live use is within the approved scope (NFR-INT-01, or a Release 2 requirement)
+#             not_approved = the connector is built and proven against its mock, but live use needs the
+#                            approvals in NFR-INT-02 (and NFR-AI-11 and 12 for an AI service)
+# Values in <...> are for people to fill. Limits come from current vendor documentation, not from memory.
+version: 2.7.0
+owner: architect
+source: "Integration Simulation Specification v1.5 (draft), section 3.2"
+modes: [simulated, sandbox, live]   # every connector supports all three; live is never used outside a client environment
+systems:
+  - id: SYS-001
+    name: "Microsoft Entra ID"
+    connector: "CON-01"
+    wave: 1
+    kind: "identity"
+    purpose: "Reads users and groups; joiner, mover and leaver changes; sign-in for the web app"
+    pattern: "platform for sign-in; bff + connector for directory reads"
+    acts_as: "service, read-only"
+    data_classes: ["general-personal"]
+    residency: "<confirm tenant location; must be Australia>"
+    mock: "SIM 5.16 identity mock"
+    sandbox: "Evo-Sim"
+    release: "F"
+    status: "baseline"
+    requirement_ids: ["FS-ACC-09", "NFR-SEC-A01", "NFR-SEC-A04"]
+  - id: SYS-002
+    name: "Outlook mail"
+    connector: "CON-02"
+    wave: 1
+    kind: "m365"
+    purpose: "Reads the email a user chose to save; sends notification mail"
+    pattern: "bff + connector"
+    acts_as: "signed-in user (delegated, own mailbox only)"
+    data_classes: ["general", "general-personal", "sensitive"]
+    residency: "<confirm tenant location; must be Australia>"
+    mock: "SIM 5.16 mail mock"
+    sandbox: "Evo-Sim"
+    release: "MVP"
+    status: "baseline"
+    requirement_ids: ["FS-CAP-01", "NFR-SEC-A07", "NFR-PRV-03"]
+    note: "Capture option still to confirm (FS-CAP-01)"
+  - id: SYS-021
+    name: "Outlook calendar"
+    connector: "CON-03"
+    wave: 1
+    kind: "m365"
+    purpose: "Reads the user's own events and changes to them"
+    pattern: "bff + connector"
+    acts_as: "signed-in user (delegated, own calendar only)"
+    data_classes: ["general", "general-personal"]
+    residency: "<confirm tenant location; must be Australia>"
+    mock: "SIM 5.16 calendar mock"
+    sandbox: "Evo-Sim"
+    release: "MVP"
+    status: "baseline"
+    requirement_ids: ["FS-CAP-03", "NFR-PRV-03"]
+    note: "Opt-in and revocable"
+  - id: SYS-003
+    name: "Microsoft Teams"
+    connector: "CON-04"
+    wave: 1
+    kind: "m365"
+    purpose: "Notifications; the hub as a Teams tab; meeting transcripts in Release 2"
+    pattern: "bff + connector; platform for the tab"
+    acts_as: "signed-in user"
+    data_classes: ["general"]
+    residency: "<confirm tenant location; must be Australia>"
+    mock: "SIM 5.16 Teams mock"
+    sandbox: "Evo-Sim"
+    release: "MVP"
+    status: "baseline"
+    requirement_ids: ["FS-CAP-08", "FS-R2-08"]
+  - id: SYS-004
+    name: "SharePoint Online"
+    connector: "CON-05"
+    wave: 1
+    kind: "m365"
+    purpose: "Documents in one folder per scope and sensitivity; pointers and labels"
+    pattern: "bff + connector"
+    acts_as: "signed-in user; service for folder set-up"
+    data_classes: ["general", "sensitive", "restricted"]
+    residency: "Australia (NFR-ARC-02)"
+    mock: "SIM 5.16 documents mock"
+    sandbox: "Evo-Sim"
+    release: "F"
+    status: "baseline"
+    requirement_ids: ["FS-ACC-07", "NFR-SEC-A10"]
+  - id: SYS-005
+    name: "OneNote"
+    connector: "CON-06"
+    wave: 1
+    kind: "m365"
+    purpose: "Reads notebook pages for the one-off import"
+    pattern: "bff + connector"
+    acts_as: "signed-in user"
+    data_classes: ["general", "sensitive", "opinion"]
+    residency: "<confirm tenant location; must be Australia>"
+    mock: "SIM 5.16 notes mock"
+    sandbox: "Evo-Sim"
+    release: "MVP"
+    status: "baseline"
+    requirement_ids: ["FS-MIG-05"]
+    note: "One-off, not a live integration"
+  - id: SYS-022
+    name: "Excel"
+    connector: "CON-07"
+    wave: 1
+    kind: "m365"
+    purpose: "Imports, exports and refreshes workbooks"
+    pattern: "bff + connector"
+    acts_as: "signed-in user"
+    data_classes: ["general", "general-personal"]
+    residency: "<confirm tenant location; must be Australia>"
+    mock: "SIM 5.16 workbooks mock"
+    sandbox: "Evo-Sim"
+    release: "MVP"
+    status: "baseline"
+    requirement_ids: ["FS-MIG-06"]
+  - id: SYS-006
+    name: "Dataverse"
+    connector: "CON-08"
+    wave: 1
+    kind: "database"
+    purpose: "System of record for hub records"
+    pattern: "bff + connector"
+    acts_as: "signed-in user, so row and column security apply (MS-18)"
+    data_classes: ["general", "general-personal", "opinion", "sensitive", "restricted", "security"]
+    residency: "Australia geography (NFR-ARC-02)"
+    mock: "SIM 5.16 records mock"
+    sandbox: "Evo-Sim"
+    release: "F"
+    status: "baseline"
+    requirement_ids: ["FS-ACC-03", "FS-ACC-04", "FS-ACC-05"]
+    note: "The mock applies a copy of the access rules; evidence comes from the real service (NFR-INT-11)"
+  - id: SYS-007
+    name: "Power Automate"
+    connector: "CON-09"
+    wave: 1
+    kind: "integration"
+    purpose: "Starts a flow, reads its run status, sends a manual tick"
+    pattern: "bff + connector"
+    acts_as: "service"
+    data_classes: ["general"]
+    residency: "Australia geography"
+    mock: "SIM 5.16 flows mock"
+    sandbox: "Evo-Sim"
+    release: "MVP"
+    status: "baseline"
+    requirement_ids: ["SIM-RT-04", "NFR-INT-03", "NFR-AVL-11"]
+    note: "Keep 50% headroom on request limits (NFR-PERF-10)"
+  - id: SYS-008
+    name: "Power BI"
+    connector: "CON-10"
+    wave: 1
+    kind: "reporting"
+    purpose: "Gets what is needed to show a report to a viewer; reads refresh status"
+    pattern: "bff + connector; reports embedded in the web app"
+    acts_as: "signed-in user, so row-level security applies (MS-24)"
+    data_classes: ["general", "sensitive"]
+    residency: "<confirm capacity region; must be Australia>"
+    mock: "SIM 5.16 reports mock"
+    sandbox: "Evo-Sim"
+    release: "MVP"
+    status: "baseline"
+    requirement_ids: ["FS-RPT-04", "NFR-PERF-04"]
+  - id: SYS-009
+    name: "Copilot Studio assistant"
+    connector: "CON-11"
+    wave: 1
+    kind: "ai"
+    purpose: "Sends a question as the user and returns the answer with its sources"
+    pattern: "bff + connector"
+    acts_as: "signed-in user (NFR-AI-05)"
+    data_classes: ["general", "general-personal", "sensitive", "restricted"]
+    residency: "<confirm in-region processing per feature (NFR-AI-01)>"
+    mock: "SIM 5.16 assistant mock (scripted answers; calls no model)"
+    sandbox: "Evo-Sim"
+    release: "MVP"
+    status: "baseline"
+    requirement_ids: ["FS-ASK-01", "NFR-AI-01", "NFR-AI-04", "NFR-AI-05", "NFR-AI-06"]
+    note: "Usage is capped (NFR-AI-09)"
+  - id: SYS-010
+    name: "Microsoft 365 audit and Purview labels"
+    connector: "CON-12"
+    wave: 1
+    kind: "m365"
+    purpose: "Reads audit events; reads and applies sensitivity and retention labels"
+    pattern: "bff + connector"
+    acts_as: "service"
+    data_classes: ["security"]
+    residency: "<confirm tenant location; must be Australia>"
+    mock: "SIM 5.16 audit and labels mock"
+    sandbox: "Evo-Sim"
+    release: "F"
+    status: "baseline"
+    requirement_ids: ["FS-ACC-08", "FS-ACC-07"]
+  - id: SYS-011
+    name: "Security monitoring tool"
+    connector: "CON-13"
+    wave: 1
+    kind: "security"
+    purpose: "Receives hub security events and alerts"
+    pattern: "bff + connector"
+    acts_as: "service"
+    data_classes: ["security"]
+    residency: "<client to confirm>"
+    mock: "SIM 5.2"
+    sandbox: "none"
+    release: "F"
+    status: "baseline"
+    requirement_ids: ["NFR-SEC-L02"]
+    note: "Product and feed method to confirm (SIM Q6)"
+  - id: SYS-012
+    name: "Privileged access tool"
+    connector: "CON-14"
+    wave: 1
+    kind: "security"
+    purpose: "Requests, checks and ends an elevation"
+    pattern: "bff + connector"
+    acts_as: "service"
+    data_classes: ["security"]
+    residency: "<client to confirm>"
+    mock: "SIM 5.3"
+    sandbox: "none"
+    release: "F"
+    status: "baseline"
+    requirement_ids: ["NFR-SEC-A05", "FS-ACC-10"]
+    note: "Product to confirm (SIM Q6)"
+  - id: SYS-013
+    name: "Public directory and policy feeds"
+    connector: "CON-15"
+    wave: 2
+    kind: "public-source"
+    purpose: "Reads changes from approved public sources; suggestions only"
+    pattern: "connector"
+    acts_as: "service"
+    data_classes: ["public"]
+    residency: "n/a (public data is read; nothing is sent)"
+    mock: "SIM 5.4"
+    sandbox: "none"
+    release: "R2"
+    status: "baseline"
+    requirement_ids: ["FS-R2-14", "NFR-INT-04"]
+  - id: SYS-023
+    name: "Consultation and submissions portal"
+    connector: "CON-16"
+    wave: 2
+    kind: "public-source"
+    purpose: "Reads consultations and submissions"
+    pattern: "connector"
+    acts_as: "service"
+    data_classes: ["public"]
+    residency: "n/a (public data is read; nothing is sent)"
+    mock: "SIM 5.5"
+    sandbox: "none"
+    release: "R2"
+    status: "baseline"
+    requirement_ids: ["FS-R2-05"]
+  - id: SYS-014
+    name: "Approved enterprise system (generic)"
+    connector: "CON-17"
+    wave: 2
+    kind: "enterprise"
+    purpose: "Reads a linked record and adds a note"
+    pattern: "bff + connector"
+    acts_as: "signed-in user"
+    data_classes: ["<set per system at approval>"]
+    residency: "<must be Australia>"
+    mock: "SIM 5.7"
+    sandbox: "none"
+    release: "R2"
+    status: "baseline"
+    requirement_ids: ["FS-R2-07", "NFR-INT-02"]
+    note: "Live use needs the approvals in NFR-INT-02"
+  - id: SYS-018
+    name: "Microsoft 365 Copilot and approved local agents"
+    connector: "CON-18"
+    wave: 1
+    kind: "ai"
+    purpose: "Lets another approved assistant ask the hub's assistant, as the user; read-only at MVP"
+    pattern: "inbound: the assistant calls the hub"
+    acts_as: "signed-in user"
+    data_classes: ["general", "sensitive"]
+    residency: "<must be Australia>"
+    mock: "SIM 5.17 assistant client"
+    sandbox: "Evo-Sim"
+    release: "MVP"
+    status: "not_approved"
+    requirement_ids: ["FS-ASK-05", "FS-ASK-06", "FS-R2-20"]
+    note: "Each assistant is a new AI service: approvals in NFR-AI-11 and NFR-AI-12, and an E09 review (MS-29)"
+  - id: SYS-015
+    name: "Dynamics 365"
+    connector: "CON-19"
+    wave: 3
+    kind: "saas"
+    purpose: "Reads account and contact records"
+    pattern: "bff + connector"
+    acts_as: "signed-in user"
+    data_classes: []
+    residency: "<must be Australia>"
+    mock: "SIM 5.13"
+    sandbox: "Evo-Sim if licensed (SIM Q12)"
+    release: "none"
+    status: "not_approved"
+    requirement_ids: ["NFR-INT-07"]
+    note: "No functional requirement yet (FS O20). Live use needs NFR-INT-02"
+  - id: SYS-024
+    name: "Power Apps"
+    connector: "CON-20"
+    wave: 3
+    kind: "m365"
+    purpose: "Offers hub actions to a Power App"
+    pattern: "inbound: the app calls the hub"
+    acts_as: "signed-in user"
+    data_classes: []
+    residency: "Australia geography"
+    mock: "SIM 5.17 app client"
+    sandbox: "Evo-Sim"
+    release: "none"
+    status: "not_approved"
+    requirement_ids: ["NFR-INT-07"]
+    note: "No functional requirement yet (FS O20)"
+  - id: SYS-019
+    name: "Power Pages"
+    connector: "CON-21"
+    wave: 3
+    kind: "m365"
+    purpose: "Reads submissions from an existing site"
+    pattern: "connector"
+    acts_as: "service"
+    data_classes: []
+    residency: "<must be Australia>"
+    mock: "SIM 5.17 portal site mock"
+    sandbox: "Evo-Sim"
+    release: "none"
+    status: "not_approved"
+    requirement_ids: ["NFR-INT-07"]
+    note: "External portals are out of scope (FS 1.5); a connector that reads an existing site does not change that (FS O20, to confirm)"
+  - id: SYS-020
+    name: "Azure integration services"
+    connector: "CON-22"
+    wave: 3
+    kind: "integration"
+    purpose: "Publishes and receives messages; calls a workflow"
+    pattern: "connector"
+    acts_as: "service"
+    data_classes: []
+    residency: "<Australian region>"
+    mock: "SIM 5.17 messaging mock"
+    sandbox: "UST Azure subscription"
+    release: "none"
+    status: "not_approved"
+    requirement_ids: ["NFR-INT-07"]
+    note: "No functional requirement yet (FS O20); needs an ADR"
+  - id: SYS-017
+    name: "SaaS product (generic)"
+    connector: "CON-23"
+    wave: 3
+    kind: "saas"
+    purpose: "Sends and reads records; receives signed webhooks"
+    pattern: "bff + connector"
+    acts_as: "service"
+    data_classes: []
+    residency: "<must be Australia>"
+    mock: "SIM 5.9"
+    sandbox: "vendor test system, if any (SIM Q11)"
+    release: "none"
+    status: "not_approved"
+    requirement_ids: ["NFR-INT-07"]
+    note: "One entry per product once named; saas-integration-standard.md"
+  - id: SYS-016
+    name: "Data warehouse"
+    connector: "CON-24"
+    wave: 3
+    kind: "warehouse"
+    purpose: "Loads rows with scope and sensitivity; checks the load"
+    pattern: "connector"
+    acts_as: "service"
+    data_classes: []
+    residency: "<must be Australia>"
+    mock: "SIM 5.10"
+    sandbox: "none"
+    release: "none"
+    status: "not_approved"
+    requirement_ids: ["NFR-INT-07"]
+    note: "The client's system; the hub keeps no copy (DS-11 to DS-16)"
+  - id: SYS-025
+    name: "Database"
+    connector: "CON-25"
+    wave: 3
+    kind: "database"
+    purpose: "Reads reference data page by page"
+    pattern: "bff + connector"
+    acts_as: "service"
+    data_classes: []
+    residency: "<must be Australia>"
+    mock: "SIM 5.11"
+    sandbox: "none"
+    release: "none"
+    status: "not_approved"
+    requirement_ids: ["NFR-INT-07"]
+    note: "The client's system; read-only"
+  - id: SYS-026
+    name: "Reporting tool other than Power BI"
+    connector: "CON-26"
+    wave: 3
+    kind: "reporting"
+    purpose: "Sends data rows; reads report status"
+    pattern: "connector"
+    acts_as: "service"
+    data_classes: []
+    residency: "<must be Australia>"
+    mock: "SIM 5.12"
+    sandbox: "vendor test system, if any (SIM Q11)"
+    release: "none"
+    status: "not_approved"
+    requirement_ids: ["NFR-INT-07"]
+
+never_integrate:   # prohibitions, not gaps (REG-009, REG-010)
+  - "Operational technology: network control, protection, outage or SCADA systems"
+  - "Energy-market systems"
+  - "Customer, billing, metering or life-support systems"

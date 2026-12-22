@@ -1,0 +1,5 @@
+[agent_stage] stage=plan model=claude-opus-5-5 effort=medium
+I have written the plan and its G3 pack.
+  ▸  shell …
+
+Status: failed

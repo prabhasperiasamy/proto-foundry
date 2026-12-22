@@ -1,0 +1,36 @@
+# ADR-SDDC-18 — Office files and PDFs become text on the laptop, with MarkItDown
+
+- **Status:** Accepted, 19 Dec 2026, with the phase 7 plan (G3), by the product owner: "Approve the plan". The version pin and the coverage check below were added with tasks T151.
+- **Plan decisions:** D20 (the converter), D21 (where it runs)
+- **Requirements driving it:** FR-79, FR-80, FR-81; SC-16; FR-66 (the secret scan before anything leaves)
+- **Context:**
+  - **What phase 7 adds:** an intake folder may hold PDF, Word (`.docx`), PowerPoint (`.pptx`) and Excel (`.xlsx`) files (FR-79).
+  - **Why text, and why first:** the secret scan (gitleaks) and the owner's review can only read text. The scan must run before anything leaves the laptop (FR-66), so each document becomes text there first (FR-80).
+  - **What the standard library cannot do:** it can read an Office file's XML, which the hidden-content reader does (T150). It cannot turn a slide deck, a workbook or a PDF into readable text.
+- **Options considered:**
+  - **A. MarkItDown** (Microsoft; MIT licence; version 0.1.10, Python 3.10 to 3.14):
+    - **What it does:** one command turns PDF, Word, PowerPoint, Excel and HTML into Markdown. Its extras pull in pdfminer.six and pdfplumber for PDF, mammoth for Word, python-pptx for PowerPoint, and pandas with openpyxl for Excel.
+    - **Pros:** one dependency to pin and review for all four formats.
+    - **Cons:**
+      - it is heavy: Magika, a file-type model, comes with it;
+      - its Azure and audio converters are optional extras, never installed or called here.
+  - **B. One library per format** (pypdf, python-docx, python-pptx, openpyxl), with our own Markdown writer for each.
+    - **Cons:** four dependencies, and four writers to keep, for the same result.
+  - **C. LibreOffice, headless.**
+    - **Pros:** it also reads the older `.doc`, `.xls` and `.ppt` formats.
+    - **Cons:** a large install on the laptop; Q23: B refuses older formats anyway.
+- **Decision:** A, pinned at `markitdown[docx,pdf,pptx,xlsx]==0.1.10`.
+- **How it runs:**
+  - **On the laptop only (D21),** as `uv tool run --from 'markitdown[docx,pdf,pptx,xlsx]==0.1.10' markitdown <file> -o <text>`, one file at a time.
+  - **Kept apart:** the converter runs in uv's own tool environment. `sdd-cloud.py`'s inline dependencies do not grow, and neither does the cloud image, which never converts.
+  - **Never given a URL.** No converter that calls a model or a cloud service is installed: no `llm_client`, and no Azure Document Intelligence or Content Understanding.
+- **What the converter does not do, and what does it instead:**
+  - **Hidden content** (hidden sheets, rows and columns; hidden slides; speaker notes; comments; tracked changes; hidden text): read by `intake_files.hidden_content` from the package's XML (T150). It is added to each text under its own heading, so neither the scan nor the owner misses it.
+  - **Pictures inside a document:** copied out of the package's `media/` folder as picture files, by the standard library.
+  - **Text inside pictures, and scanned PDF pages:** not read on the laptop. The text notes each PDF page with no text, and the attestation covers every file (Q16: A). In the cloud, Claude reads pictures and PDFs itself.
+- **Consequences:**
+  - **The first intake downloads the converter** and its dependencies from PyPI into uv's cache. That is a package download, as `uv run` does for every sdd-cloud command; no product data leaves the laptop.
+  - **A file the converter cannot read is refused** with the converter's last line, and nothing is sent (FR-81).
+- **Coverage check (T151):** one synthetic file of each format went through the pinned converter. The results are in `tests/test_intake_convert.py` (`test_t151_the_pinned_converter_reads_each_format`), which is skipped where `uv` is absent.
+- **Reversal:** a different converter is a change to `CONVERTER` in `sdd_cloud/intake_files.py` and to this ADR. Nothing else depends on MarkItDown.
+- **Sources:** spec FR-66, FR-79 to FR-81, SC-16, Q23, Q24; plan section 20 (P12, D20, D21); PyPI metadata for `markitdown` 0.1.10 (read 19 Dec 2026: licence MIT, Python ">=3.10, <3.15", the extras listed).

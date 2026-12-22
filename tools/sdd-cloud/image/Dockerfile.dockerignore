@@ -1,0 +1,28 @@
+# What `docker build -f tools/sdd-cloud/image/Dockerfile .` sends from the repository root.
+# BuildKit reads this file for this Dockerfile only. Nothing is sent unless listed below, so local
+# files (agent.env, *.local.json, test results, node_modules) never reach the image.
+*
+!package.json
+!package-lock.json
+!tools/sdd.py
+!tools/sdd_governed.py
+!tools/agent_stage.py
+!tools/sdd-cloud/sdd_cloud
+!tools/sdd-cloud/job
+!tools/sdd-cloud/prompts
+!tools/sdd-cloud/image/self-test.sh
+!tools/sdd-cloud/image/run_hook_tests.py
+!tools/sdd-cloud/image/check_agent_python.py
+!tools/sdd-cloud/image/gitleaks-image.toml
+!workflows
+!prompts
+!.specify
+!.claude
+!.github/hooks
+!governance/scripts
+
+# Inside the folders above, leave out local state and caches.
+**/__pycache__
+**/*.local.json
+.specify/feature.json
+.specify/workflows/runs
