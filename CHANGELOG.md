@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Gate decisions by an agent become one switch per product (owner decision, 23 December 2026): `guard_bash.py` allows `sdd approve`, `reject`, `merge` and `mark-merged` only where the product's `agent.env` sets `SDD_GATE_DECISIONS_BY_AGENT` to the delegation record that permits them; `wave-check`, `reset`, `rebind` and `constitution --skip` stay a person's. The hook and its tests are staged in `docs/proposals/gate-decisions-switch/` (observed: 14 cases pass on a scratch copy) because their places are human-owned; the owner copies them in and adds the commented example line to the root `agent.env`.
+
 ## 0.1.0 (22 December 2026): assembled
 
 - The driver, the cloud module and the governed SDD library brought together from three repositories (`docs/sources.md`), as a flat copy of each source commit.
