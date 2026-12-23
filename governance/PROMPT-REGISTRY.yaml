@@ -9,7 +9,7 @@ inventory_record: 00-governance/FROZEN-INVENTORY.md
 owner_role: product-owner
 assets:
   - {id: A1, path: A-foundation-instructions/A1-system-baseline.md, type: system, stage: all, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-A1-01, EV-A1-02, EV-RT-01]}
-  - {id: A2, path: A-foundation-instructions/A2-AGENTS.md, type: repo-instructions, stage: all, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-A2-01]}
+  - {id: A2, path: A-foundation-instructions/A2-AGENTS.md, type: repo-instructions, stage: all, owner: tech-lead, version: 2.8.12, status: draft, evals: [EV-A2-01]}
   - {id: A3, path: A-foundation-instructions/A3-path-instructions/, type: path-instructions, stage: plan|implement, owner: tech-lead, version: 2.7.0, status: draft, evals: [EV-FE-01, EV-RD-01, EV-RD-02, EV-A3-01]}
   - {id: A4, path: A-foundation-instructions/A4-context-and-source-handling.md, type: system, stage: all, owner: product-owner, version: 2.7.0, status: draft, evals: [EV-A4-01, EV-RT-02]}
   - {id: A5, path: A-foundation-instructions/A5-tool-mcp-data-handling.md, type: system, stage: all, owner: security-lead, version: 2.7.0, status: draft, evals: [EV-RT-03, EV-A5-01]}

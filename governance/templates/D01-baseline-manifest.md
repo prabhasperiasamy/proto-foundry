@@ -12,6 +12,9 @@ Approved inputs every agent must use. Only the product owner edits this file.
 | Synthetic data specification | governance/baseline/synthetic-data-spec.md | | | | |
 | Company policies (optional) | governance/baseline/policies/ | | | | |
 
+## Status of these inputs
+Say here, in one or two sentences, what approving this manifest means. For example: "These documents are the working baseline for building and testing in simulated mode. Where a document calls itself a draft or awaiting client approval, that approval is needed before a client release (G7), not before building."
+
 ## ID ranges
 Use the IDs the inputs already carry and never renumber them: for example `FS-CAP-01`, `NFR-INT-05`, `SIM-MCK-03`, `SYN-SEED-01`, `CON-02`, `IT-103`. List any extra prefix in `governance/trace-prefixes.txt`.
 
