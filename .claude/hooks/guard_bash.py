@@ -39,9 +39,29 @@ NEVER = [
     (r"rm\s+-[a-zA-Z]*[rR][a-zA-Z]*\s+(-\S+\s+)*(/|~|\$HOME|\.|\.\.|\*)(\s|$)", "recursive delete of a whole tree"),
     (r"(^|[\s;&|])(cat|less|more|head|tail|grep|source|\.)\s+([^|;&]*\s)?(\S*/)?\.env(\.\w+)?(\s|$)", "reading secrets"),
     (r"--no-verify", "skipping checks"),
-    # The sdd driver records human decisions. An agent must never make one for itself.
-    (r"\bsdd(\.py)?[\"']?\s+(approve|reject|merge|mark-merged|wave-check|reset|rebind|constitution\s+--skip)\b", "a human gate decision"),
+    # The sdd driver records human decisions. These four are always a person's.
+    (r"\bsdd(\.py)?[\"']?\s+(wave-check|reset|rebind|constitution\s+--skip)\b", "a human gate decision"),
 ]
+
+# Gate decisions an agent may record only where the product delegates them (constitution Article 2.1).
+# The product says so in its own agent.env, naming the delegation record that allows it, for example
+#   SDD_GATE_DECISIONS_BY_AGENT=DLG-001
+# No line, or an empty value, keeps the library default: a person decides.
+GATE_DECISIONS = r"\bsdd(\.py)?[\"']?\s+(approve|reject|merge|mark-merged)\b"
+GATE_DECISIONS_KEY = "SDD_GATE_DECISIONS_BY_AGENT"
+
+
+def gate_decisions_delegated(root):
+    """True when the product's agent.env names a delegation record under GATE_DECISIONS_KEY."""
+    try:
+        with open(os.path.join(root, "agent.env")) as env:
+            for line in env:
+                key, _, value = line.strip().partition("=")
+                if key.strip() == GATE_DECISIONS_KEY:
+                    return bool(value.strip().strip("'\""))
+    except OSError:
+        return False
+    return False
 
 # Commands that write to the paths given as their arguments.
 WRITERS = {"tee", "rm", "truncate", "touch", "mv"}           # every path argument is written or removed
@@ -93,6 +113,10 @@ def main():
         if re.search(pattern, command):
             sys.stderr.write(f"BLOCKED ({reason}): this needs a person. Use G01 to report.\n")
             return 2
+    if re.search(GATE_DECISIONS, command) and not gate_decisions_delegated(root):
+        sys.stderr.write(f"BLOCKED (a human gate decision): this needs a person, unless agent.env names the "
+                         f"delegation record that allows it ({GATE_DECISIONS_KEY}). Use G01 to report.\n")
+        return 2
 
     commands = split_commands(command)
     if commands is None:
