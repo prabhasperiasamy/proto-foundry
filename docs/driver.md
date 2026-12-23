@@ -105,9 +105,13 @@ so you can review many features at once and `advance` runs the agent stages unat
 - **Reject with feedback** → `advance` runs `sdd-revise.yml` (edits artifacts in place, saves the
   feedback in the repo), then re-opens the same gate. Works for every gate, including the
   constitution and replan gates.
-- **Always manual:** constitution, spec, pr. **Risk-tiered:** plan and tasks (`gate_policy`).
+- **Always manual:** constitution, pr. **Risk-tiered:** start, spec, plan and tasks (`gate_policy`).
   **Per-feature replan** is manual only when the constitution was amended; **wave replan** is always manual.
   **Foundation features** always keep plan and tasks manual.
+- **The start gate** (ADR-ENGINE-01) is decided before the first run, on the laptop: a feature whose tier
+  lists `start` shows as `awaiting start` until `sdd approve F-001 start`; `sdd review F-001` shows the
+  brief from `features.yml`. It is not a workflow step, so no agent and no cloud job runs for a feature
+  nobody has approved. Rejecting it is not a thing: change `features.yml`, then approve.
 - **Auto-approval needs clean checks**, and a gate never auto-approves with a blocking check:
   open `[NEEDS CLARIFICATION]` markers, unticked checklist items, a CRITICAL analyze finding,
   unticked tasks, failed verification, an amended constitution.
@@ -123,7 +127,7 @@ When the product repository has the governed SDD library installed, the driver d
 |---|---|
 | Approving a gate also writes the library's approval record, `governance/approvals/<scope>/G#.yaml`, bound to the SHA-256 of the approved files. constitution = G1, spec = G2, plan = G3, tasks = G4, pr = G5 | The library's preset makes each `/speckit.*` command check its gate first. Without the record the next stage stops |
 | An approval needs a person's GitHub login: `--by <login>` or `SDD_APPROVER_GITHUB` (and `--name` or `SDD_APPROVER_NAME`). Bot and agent accounts are refused | The record names the approver; CI rejects a record signed by the pull request's author or a bot |
-| No gate is auto-approved, whatever `gate_policy` says. A replan with no proposed amendment still closes by itself | The library requires a person at every gate |
+| With `governed_gates: all` (the default) no gate is auto-approved, whatever `gate_policy` says. With `governed_gates: policy` the tier's list decides, and a clean gate is approved in the name of the delegation record's delegate (`governance/decisions/agent-delegation.yaml`), which also writes the library record; with no valid delegation the gate waits for a person. A replan with no proposed amendment still closes by itself | The library requires a person at every gate, except where constitution Article 2.1 lets fixed rules in code decide under a written delegation (ADR-ENGINE-01) |
 | Agents never edit `.specify/memory/constitution.md`. They write `governance/packs/constitution/constitution.draft.md`; approving the constitution or replan gate copies the draft into place and re-records G1 | The constitution is a human-owned file |
 | The constitution step refuses to start until the baseline is approved (G0) | G0 comes before G1 |
 | Features run `workflows/sdd-feature-governed.yml`: one implement round, then a **convergence gate** if converge appended tasks, then at most one more round | G4 is bound to the content of `tasks.md`; appended tasks need a person before they are built |

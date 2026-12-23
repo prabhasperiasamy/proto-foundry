@@ -44,6 +44,23 @@ def delegated_agent(login: str, repo: Path) -> bool:
     return who.group(1).strip().lower() == login.lower()
 
 
+def policy_approver(repo: Path) -> tuple[str, str] | None:
+    """The delegate the gate policy approves as, from the delegation record on the base branch: (login,
+    name) while the record names a delegate and has not expired, else None. The two-gate mode
+    (ADR-ENGINE-01) records a clean gate in this name, as constitution Article 2.1 allows for fixed rules in
+    code under a written delegation."""
+    text = delegation_on_base(repo)
+    if text is None:
+        return None
+    who = re.search(r'^delegate_github:\s*"?([^"\n]+?)"?\s*$', text, re.M)
+    name = re.search(r'^delegate_name:\s*"?([^"\n]+?)"?\s*$', text, re.M)
+    until = re.search(r'^expires:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$', text, re.M)
+    if not who or not until or until.group(1) < dt.date.today().isoformat():
+        return None
+    login = who.group(1).strip()
+    return login, (name.group(1).strip() if name else login)
+
+
 def delegation_on_base(repo: Path) -> str | None:
     """DLG-001 as committed at HEAD of the main checkout that `repo` belongs to. A feature worktree
     shares its repository with the main checkout, which stays on the base branch; the worktree's own

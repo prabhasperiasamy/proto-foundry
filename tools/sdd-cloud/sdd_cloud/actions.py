@@ -35,6 +35,7 @@ DESIGN_CHECK = "design-check"
 # workflows/sdd-feature-governed.yml, sdd-constitution.yml and sdd-replan.yml. After the
 # convergence gate comes the second build round, which sdd-cloud.yaml names `convergence`.
 NEXT_STAGE_AFTER_GATE = {
+    "start": "specify",   # ADR-ENGINE-01: decided before the first run, so the feature shows as ready, never as approved
     "constitution": "finish",
     "spec": "plan",
     "plan": "tasks",

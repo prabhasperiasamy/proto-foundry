@@ -47,10 +47,15 @@ defaults:
   # base_branch: main       # default: whatever branch the main checkout is on
   replan: true              # run replanning after each merge and at each wave end
   test_cmd: ""              # e.g. "npm test" or "pytest -q"; blank = skip verification
-  gate_policy:              # gates a human must approve, per risk tier
+  gate_policy:              # gates a person decides, per risk tier; constitution and pr always are
     low:    [spec, pr]      # plan/tasks auto-approve when automated checks are clean
     medium: [spec, plan, pr]
     high:   [spec, plan, tasks, pr]
+    # `start` is a gate before any agent works: a person approves the brief in this file
+    # (sdd approve F-001 start). A two-gate product lists [start, pr] for every tier.
+  governed_gates: all       # in a governed repository: all = every gate is a person's, whatever gate_policy
+                            # says (the library default); policy = gate_policy decides, and a clean gate is
+                            # recorded under the delegation record's delegate (ADR-ENGINE-01)
 
 features:
   # Fields: id, title, wave, risk, depends_on, description (WHAT, not how),

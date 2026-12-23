@@ -46,8 +46,9 @@ import sdd_governed as governed   # bridge to the governed SDD library's approva
 ROOT = Path(os.environ.get("SDD_HOME") or Path(__file__).resolve().parent.parent).resolve()
 SDD = ROOT / ".sdd"
 MANIFEST = Path(os.environ.get("SDD_MANIFEST") or ROOT / "features.yml")
-GATES = ("constitution", "spec", "plan", "tasks", "convergence", "pr", "replan")
-ALWAYS_MANUAL = {"constitution", "spec", "pr"}  # never auto-approved, whatever the risk tier
+GATES = ("start", "constitution", "spec", "plan", "tasks", "convergence", "pr", "replan")
+ALWAYS_MANUAL = {"constitution", "pr"}   # a person's whatever the risk tier; the tier's gate_policy lists the rest
+GOVERNED_GATES_MODES = ("all", "policy")   # ADR-ENGINE-01: how a governed repository reads gate_policy
 EXIT_PENDING, EXIT_REJECTED = 10, 11
 CONST_ID = "C-0"
 CONSTITUTION = ".specify/memory/constitution.md"
@@ -203,6 +204,8 @@ def load_manifest():
                 errs.append(f"{f['id']} (wave {f['wave']}) depends on {d} from the LATER wave {feats[d]['wave']}")
     if not errs and sum(len(w) for w in dep_levels(feats)) != len(feats):
         errs.append("dependency cycle detected (a foundation feature cannot depend on a non-foundation feature of its wave)")
+    if governed_gates_mode(defaults) not in GOVERNED_GATES_MODES:
+        errs.append(f"defaults.governed_gates must be one of: {', '.join(GOVERNED_GATES_MODES)}")
     if errs:
         die("manifest errors:\n  " + "\n  ".join(errs))
     _CTX.update(feats=feats, waves=waves_, wmap=wmap, defaults=defaults, project=data.get("project") or {})
@@ -230,6 +233,48 @@ def manual_gates(f: dict, defaults: dict) -> set[str]:
     if f.get("foundation"):
         gates |= {"plan", "tasks"}  # prerequisites for a whole wave: a human always reviews the design
     return gates
+
+
+def governed_gates_mode(defaults: dict) -> str:
+    """How a governed repository reads gate_policy: "all" (every workflow gate is a person's, the library's
+    default) or "policy" (the tier's list decides; the two-gate mode of ADR-ENGINE-01)."""
+    return str(defaults.get("governed_gates") or "all")
+
+
+def gates_for_a_person(manual_arg: str, governed_repo: bool, mode: str) -> set[str]:
+    """The gates a person decides in a run: the tier's policy (passed by the workflow) plus the gates that
+    are always a person's. In a governed repository every workflow gate as well, unless features.yml says
+    `governed_gates: policy`. The start gate is decided before the run, so it is never a workflow gate here."""
+    manual = {g.strip() for g in manual_arg.split(",") if g.strip()} | ALWAYS_MANUAL
+    if governed_repo and mode != "policy":
+        manual |= set(GATES) - {"replan", "start"}   # replan stays automatic only when no amendment is proposed
+    return manual
+
+
+def start_pending(fid: str, f: dict) -> bool:
+    """True when the feature's tier has a start gate that no person has approved yet. The start gate is
+    decided on the laptop before the first run, so no agent works on a feature nobody has looked at."""
+    if is_pseudo(fid) or "risk" not in f or "start" not in manual_gates(f, _CTX["defaults"]):
+        return False
+    d = decision(fid, "start")
+    return not (d and d.get("decision") == "approved")
+
+
+def start_pack(fid: str, f: dict) -> str:
+    """The review pack of the start gate: the feature as features.yml describes it, before any agent works
+    on it. A person approves the brief, or changes features.yml first."""
+    gates = ", ".join(sorted(manual_gates(f, _CTX["defaults"])))
+    lines = [f"# Review pack: {fid} / start gate", "", f"- title: {f.get('title', '')}", f"- wave: {f.get('wave', '')}",
+             f"- risk: {f.get('risk', '')}", f"- depends on: {', '.join(f.get('depends_on') or []) or 'nothing'}",
+             f"- gates a person decides for this tier: {gates}", "", "## Brief", "",
+             str(f.get("description") or "").strip(), ""]
+    if f.get("out_of_scope"):
+        lines += ["## Out of scope", "", str(f["out_of_scope"]).strip(), ""]
+    if f.get("tech_approach"):
+        lines += ["## Technical approach given", "", str(f["tech_approach"]).strip(), ""]
+    lines += ["## Blocking checks: none", "",
+              f"Decide: `sdd approve {fid} start --by <your GitHub login>`, or change the feature in features.yml first.", ""]
+    return "\n".join(lines)
 
 
 def fdef(fid: str) -> dict:
@@ -319,7 +364,9 @@ def status_of(fid, f) -> tuple[str, str]:
             save_state(fid, s)
     if not s.get("run_id"):
         unmet = unmet_before_start(f)
-        return ("blocked", "needs " + ",".join(unmet)) if unmet else ("ready", "")
+        if unmet:
+            return "blocked", "needs " + ",".join(unmet)
+        return ("awaiting", "start") if start_pending(fid, f) else ("ready", "")
     rs = run_state(fid)
     if rs is None:
         return "failed", "run state missing"
@@ -632,9 +679,42 @@ def build_pack(fid: str, gate: str, wt: Path, s: dict) -> tuple[str, list[str]]:
 
 
 # --------------------------------------------------------------------------- commands run INSIDE the workflows
+def auto_approve(fid: str, gate: str, wt: Path, s: dict) -> bool:
+    """Approve a gate the tier's policy leaves to the checks. In a governed repository the library's record
+    is written in the name of the delegation record's delegate (constitution Article 2.1: fixed rules in
+    code, under a written delegation); with no valid delegation the gate waits for a person instead."""
+    by, comment = "auto-policy", "no blocking checks"
+    if governed.enabled(wt):
+        delegate = governed.policy_approver(wt)
+        if delegate is None:
+            print(f"{gate} gate: the policy would approve, but {governed.DELEGATION} names no valid delegate; a person decides")
+            return False
+        login, name = delegate
+        try:
+            record = governed.record_approval(gate, wt, feature_dir(wt, s.get("number")), login, name, None,
+                                              "Approved by the gate policy under the delegation record: checks clean, independent review clean.")
+        except governed.Problem as e:
+            print(f"{gate} gate: the policy would approve, but the library record could not be written: {e}; a person decides")
+            return False
+        if record:
+            audit("library_record", fid, gate=gate, record=str(record.relative_to(wt)))
+        by, comment = login, "gate policy under the delegation record; checks clean"
+    jwrite(SDD / "approvals" / fid / f"{gate}.json", {"decision": "approved", "by": by, "at": now(), "comment": comment})
+    audit("gate_auto_approved", fid, gate=gate, by=by)
+    print(f"{gate} gate auto-approved (policy: not a manual gate for this risk tier; checks clean)")
+    return True
+
+
 def cmd_gate(a) -> int:
     fid, gate, wt = a.id, a.gate, Path.cwd()
     s = load_state(fid)
+    if gate == "start":   # decided on the laptop before the run (start_pending); never a workflow step
+        d = decision(fid, gate)
+        if d and d.get("decision") == "approved":
+            print(f"start gate approved by {d.get('by')}")
+            return 0
+        print(f"AWAITING APPROVAL: {fid} / start. The start gate is decided before the run: sdd approve {fid} start")
+        return EXIT_PENDING
     if gate == "convergence":
         fd = feature_dir(wt, s.get("number"))
         done, total = task_counts(read(fd / "tasks.md")) if fd else (0, 0)
@@ -652,14 +732,8 @@ def cmd_gate(a) -> int:
     pdir = SDD / "review" / fid
     pdir.mkdir(parents=True, exist_ok=True)
     (pdir / f"{gate}.md").write_text(pack)
-    manual = {g.strip() for g in a.manual.split(",") if g.strip()} | ALWAYS_MANUAL
-    if governed.enabled(wt):
-        manual |= set(GATES) - {"replan"}   # replan stays automatic only when no amendment is proposed
-    if gate not in manual and not blocking:
-        jwrite(SDD / "approvals" / fid / f"{gate}.json",
-               {"decision": "approved", "by": "auto-policy", "at": now(), "comment": "no blocking checks"})
-        audit("gate_auto_approved", fid, gate=gate)
-        print(f"{gate} gate auto-approved (policy: not a manual gate for this risk tier; checks clean)")
+    manual = gates_for_a_person(a.manual, governed.enabled(wt), s.get("governed_gates", "all"))
+    if gate not in manual and not blocking and auto_approve(fid, gate, wt, s):
         return 0
     marker = pdir / f".pending-{gate}"
     if not marker.exists():
@@ -904,7 +978,7 @@ def start_one(fid: str, defaults: dict, feats: dict) -> str:
         "manual_gates": ",".join(sorted(manual_gates(f, defaults))),
         "test_cmd": f.get("test_cmd", defaults.get("test_cmd", "")),
         "integration": integration_for(f, defaults),
-    }, {"title": f["title"], "number": f["number"]})
+    }, {"title": f["title"], "number": f["number"], "governed_gates": governed_gates_mode(defaults)})
     return f"{fid}: {' '.join(status_of(fid, f)).strip()}"
 
 
@@ -1183,6 +1257,9 @@ def cmd_review(a) -> int:
     load_manifest()
     gate = a.gate or awaiting_gate(a.id)
     p = SDD / "review" / a.id / f"{gate}.md"
+    if gate == "start" and not p.exists():   # built from features.yml: no run has happened yet
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(start_pack(a.id, fdef(a.id)))
     if not p.exists():
         die(f"no review pack at {p}")
     print(p.read_text())
@@ -1219,7 +1296,7 @@ def cmd_approve(a) -> int:
         die(f"spec still has {n} open [NEEDS CLARIFICATION] marker(s). Resolve them via "
             f"`sdd reject {a.id} spec -m ...`, or accept them explicitly with --allow-open.")
     s = load_state(a.id)
-    wt = Path(s.get("worktree", ""))
+    wt = Path(s["worktree"]) if s.get("worktree") else ROOT   # the start gate is decided before any worktree exists
     if governed.enabled(wt) and gate in governed.REVIEWED_GATES and not getattr(a, "accept_blocking", False):
         blocking = build_pack(a.id, gate, wt, s)[1]
         if blocking and not (sys.stdin.isatty() and input(
@@ -1246,7 +1323,10 @@ def cmd_approve(a) -> int:
            {"decision": "approved", "by": a.by or os.environ.get("USER", "reviewer"), "at": now(),
             "comment": a.comment or ""})
     audit("approved", a.id, gate=gate, by=a.by or os.environ.get("USER"), open_markers_accepted=n)
-    print(f"approved {a.id} / {gate}. `sdd advance` will continue the run.")
+    if gate == "start":
+        print(f"approved {a.id} / start. The feature is ready: sdd start {a.id}")
+    else:
+        print(f"approved {a.id} / {gate}. `sdd advance` will continue the run.")
     return 0
 
 
@@ -1254,6 +1334,8 @@ def cmd_reject(a) -> int:
     refuse_if_cloud(a.id)   # sdd-cloud A5
     load_manifest()
     gate = a.gate or awaiting_gate(a.id)
+    if gate == "start":
+        die(f"the start gate has nothing to revise: change the feature in features.yml, then: sdd approve {a.id} start")
     if not a.message:
         die("a rejection needs feedback: -m \"what to change\"")
     jwrite(SDD / "approvals" / a.id / f"{gate}.json",

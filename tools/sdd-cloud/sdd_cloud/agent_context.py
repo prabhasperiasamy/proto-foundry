@@ -15,8 +15,9 @@ import yaml
 AGENT_SESSION_VARIABLE = "CLAUDECODE"
 COORDINATOR = "claude-coordinator"
 
-# Gates DLG-001 does not delegate. Its not_delegated list starts "Constitution amendments".
-NOT_DELEGATED_GATES = ("constitution",)
+# Gates DLG-001 does not delegate. Its not_delegated list starts "Constitution amendments"; the start
+# gate (ADR-ENGINE-01) is the owner's approval of a feature's brief before any agent works on it.
+NOT_DELEGATED_GATES = ("constitution", "start")
 
 
 def in_agent_session(environ) -> bool:
