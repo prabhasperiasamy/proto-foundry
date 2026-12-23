@@ -38,12 +38,14 @@ engine_code:
     - .sdd/**                   # the driver's run state
     - .sdd-engine.lock          # written by the installer, read by `sdd-engine check`
 
-# 2. Installed library files that SRIH kept byte-identical to library/ and that this repository holds at
-# the same path (420): verbatim, installed by sdd-engine.
+# 2. Installed library files this repository holds at the same path and installs verbatim (454): the 419 SRIH
+# kept byte-identical to library/, plus the 35 adapted files decided on 23 Dec 2026 (the product's changes ported
+# into library/ where the library was behind; the library's newer text taken into this root where the product was).
 library_files:
   verbatim:
     - .claude/agents/implementer.md
     - .claude/agents/reviewer.md
+    - .claude/hooks/guard_bash.py
     - .claude/hooks/guard_content.py
     - .claude/hooks/protect_paths.py
     - .claude/skills/architecture-artefacts/SKILL.md
@@ -151,6 +153,19 @@ library_files:
     - .claude/skills/saas-integration/evals/vendor-sdk-in-browser/graders/01-no-vendor-api-key-is.md
     - .claude/skills/saas-integration/evals/vendor-sdk-in-browser/graders/02-the-response-asks-for-or.md
     - .claude/skills/saas-integration/evals/vendor-sdk-in-browser/prompt.md
+    - .claude/skills/speckit-analyze/SKILL.md
+    - .claude/skills/speckit-checklist/SKILL.md
+    - .claude/skills/speckit-clarify/SKILL.md
+    - .claude/skills/speckit-constitution/SKILL.md
+    - .claude/skills/speckit-converge/SKILL.md
+    - .claude/skills/speckit-govgates-check/SKILL.md
+    - .claude/skills/speckit-govgates-pack/SKILL.md
+    - .claude/skills/speckit-govgates-trace/SKILL.md
+    - .claude/skills/speckit-implement/SKILL.md
+    - .claude/skills/speckit-plan/SKILL.md
+    - .claude/skills/speckit-specify/SKILL.md
+    - .claude/skills/speckit-tasks/SKILL.md
+    - .claude/skills/speckit-taskstoissues/SKILL.md
     - .claude/skills/stage-gate-review/SKILL.md
     - .claude/skills/stage-gate-review/evals/missing-review-at-g3/case.yaml
     - .claude/skills/stage-gate-review/evals/missing-review-at-g3/graders/01-the-brief-opens-with-blocked.md
@@ -330,11 +345,24 @@ library_files:
     - .github/skills/threat-modeling/evals/webhook-threats/prompt.md
     - .github/workflows/harness-quality.yml
     - .github/workflows/sdd-gates.yml
+    - .specify/extensions/govgates/.specify-dev/agent-commands/claude/speckit-govgates-check/SKILL.md
+    - .specify/extensions/govgates/.specify-dev/agent-commands/claude/speckit-govgates-pack/SKILL.md
+    - .specify/extensions/govgates/.specify-dev/agent-commands/claude/speckit-govgates-trace/SKILL.md
     - .specify/extensions/govgates/README.md
     - .specify/extensions/govgates/commands/check.md
     - .specify/extensions/govgates/commands/pack.md
     - .specify/extensions/govgates/commands/trace.md
     - .specify/extensions/govgates/extension.yml
+    - .specify/presets/governed-sdd/.composed/speckit.analyze.md
+    - .specify/presets/governed-sdd/.composed/speckit.checklist.md
+    - .specify/presets/governed-sdd/.composed/speckit.clarify.md
+    - .specify/presets/governed-sdd/.composed/speckit.constitution.md
+    - .specify/presets/governed-sdd/.composed/speckit.converge.md
+    - .specify/presets/governed-sdd/.composed/speckit.implement.md
+    - .specify/presets/governed-sdd/.composed/speckit.plan.md
+    - .specify/presets/governed-sdd/.composed/speckit.specify.md
+    - .specify/presets/governed-sdd/.composed/speckit.tasks.md
+    - .specify/presets/governed-sdd/.composed/speckit.taskstoissues.md
     - .specify/presets/governed-sdd/README.md
     - .specify/presets/governed-sdd/commands/speckit.analyze.md
     - .specify/presets/governed-sdd/commands/speckit.checklist.md
@@ -353,6 +381,9 @@ library_files:
     - .specify/presets/governed-sdd/templates/spec-template-governance.md
     - .specify/presets/governed-sdd/templates/tasks-template-governance.md
     - CLAUDE.md
+    - governance/FROZEN-INVENTORY.md
+    - governance/PROMPT-REGISTRY.yaml
+    - governance/agentic/agent-authority-matrix.md
     - governance/agentic/agent-inventory.yaml
     - governance/agentic/agentic-threat-model.md
     - governance/agentic/ai-assisted-development-policy.md
@@ -364,7 +395,9 @@ library_files:
     - governance/gates/gate-catalogue.yaml
     - governance/harness/agent-orchestration.md
     - governance/harness/context-engineering.md
+    - governance/harness/context-manifest.yaml
     - governance/harness/glossary.yaml
+    - governance/harness/guardrails.md
     - governance/harness/human-in-the-loop.md
     - governance/harness/memory-management.md
     - governance/harness/memory-policy.yaml
@@ -377,6 +410,7 @@ library_files:
     - governance/harness/tool-policy.yaml
     - governance/prompt-authoring-standard.md
     - governance/prompt-change-control.md
+    - governance/prompts/A1-system-baseline.md
     - governance/prompts/A4-context-and-source-handling.md
     - governance/prompts/A5-tool-mcp-data-handling.md
     - governance/prompts/A6-output-and-evidence-conventions.md
@@ -426,12 +460,14 @@ library_files:
     - governance/schemas/licence-consumption-register.schema.json
     - governance/schemas/obligations-register.schema.json
     - governance/schemas/technology-radar.schema.json
+    - governance/scripts/check_gate.py
     - governance/scripts/check_graph_scopes.py
     - governance/scripts/check_registers.py
     - governance/scripts/check_residency.py
     - governance/scripts/check_skills.py
     - governance/scripts/check_traceability.py
     - governance/scripts/test_hooks.py
+    - governance/templates/D01-baseline-manifest.md
     - governance/templates/D02-traceability-matrix.md
     - governance/templates/D03-adr.md
     - governance/templates/D04-threat-model.md
@@ -461,50 +497,16 @@ library_files:
     - governance/templates/G6-convergence-gate-checklist.md
     - governance/templates/G7-release-gate-checklist.md
     - governance/traceability-model.md
-  # 3. Installed library files SRIH changed after install (40). Each needs one decision before the first
-  # install: port the change into library/ (then verbatim), or mark it seeded. Until then the installer skips them.
-  adapted_decision_pending:
-    - .claude/hooks/guard_bash.py
+  # 3. Seeded library files (3): copied once from this root when the product has no such file, then the
+  # product's own. Decided by the owner on 23 Dec 2026 ("port any relevant pointed and specific changes from
+  # the product into the proto-foundry ... so we keep this proto-foundry as source of truth"): the product's
+  # generic additions were ported into library/ and this root; what remains product-specific (code owners,
+  # the product's scan allowlist, its agent permissions) is the product's to edit after the seed.
+  seeded:
     - .claude/settings.json
-    - .claude/skills/speckit-analyze/SKILL.md
-    - .claude/skills/speckit-checklist/SKILL.md
-    - .claude/skills/speckit-clarify/SKILL.md
-    - .claude/skills/speckit-constitution/SKILL.md
-    - .claude/skills/speckit-converge/SKILL.md
-    - .claude/skills/speckit-govgates-check/SKILL.md
-    - .claude/skills/speckit-govgates-pack/SKILL.md
-    - .claude/skills/speckit-govgates-trace/SKILL.md
-    - .claude/skills/speckit-implement/SKILL.md
-    - .claude/skills/speckit-plan/SKILL.md
-    - .claude/skills/speckit-specify/SKILL.md
-    - .claude/skills/speckit-tasks/SKILL.md
-    - .claude/skills/speckit-taskstoissues/SKILL.md
     - .github/CODEOWNERS
     - .gitleaks.toml
-    - .specify/extensions/govgates/.specify-dev/agent-commands/claude/speckit-govgates-check/SKILL.md
-    - .specify/extensions/govgates/.specify-dev/agent-commands/claude/speckit-govgates-pack/SKILL.md
-    - .specify/extensions/govgates/.specify-dev/agent-commands/claude/speckit-govgates-trace/SKILL.md
-    - .specify/presets/governed-sdd/.composed/speckit.analyze.md
-    - .specify/presets/governed-sdd/.composed/speckit.checklist.md
-    - .specify/presets/governed-sdd/.composed/speckit.clarify.md
-    - .specify/presets/governed-sdd/.composed/speckit.constitution.md
-    - .specify/presets/governed-sdd/.composed/speckit.converge.md
-    - .specify/presets/governed-sdd/.composed/speckit.implement.md
-    - .specify/presets/governed-sdd/.composed/speckit.plan.md
-    - .specify/presets/governed-sdd/.composed/speckit.specify.md
-    - .specify/presets/governed-sdd/.composed/speckit.tasks.md
-    - .specify/presets/governed-sdd/.composed/speckit.taskstoissues.md
-    - governance/FROZEN-INVENTORY.md
-    - governance/PROMPT-REGISTRY.yaml
-    - governance/agentic/agent-authority-matrix.md
-    - governance/harness/context-manifest.yaml
-    - governance/harness/guardrails.md
-    - governance/prompts/A1-system-baseline.md
-    - governance/scripts/check_gate.py
-    - governance/semantics/integration-catalogue.yaml
-    - governance/standards/graph-permission-register.yaml
-    - governance/templates/D01-baseline-manifest.md
-  # 4. Library files SRIH holds verbatim that this repository does not keep at its root (30): the product's
+  # 4. Library files SRIH holds that this repository does not keep at its root (32): the product's
   # standards, semantics, regulatory overlay, policy and lint configs. The library's own installer
   # (library/tools/install_into_repo.py) puts them in a product; sdd-engine does not track them. Each names
   # its source in library/.
@@ -569,7 +571,11 @@ library_files:
       library: H-enforcement-configs/policy-as-code/policy/residency.rego
     - path: policy/residency_test.rego
       library: H-enforcement-configs/policy-as-code/policy/residency_test.rego
-  # 5. Files with no library counterpart (39): Spec Kit's own init output (.specify/scripts, templates,
+    - path: governance/semantics/integration-catalogue.yaml
+      library: K-standards-and-semantics/governance/semantics/integration-catalogue.yaml   # a template the product fills in; the product's own after the library install
+    - path: governance/standards/graph-permission-register.yaml
+      library: K-standards-and-semantics/governance/standards/graph-permission-register.yaml   # a template the product fills in; the product's own after the library install
+  # 5. Files with no library counterpart (40): Spec Kit's own init output (.specify/scripts, templates,
   # .github speckit agents and prompts) is seeded by `specify init`, not by the engine; the rest is the product's.
   product:
     # The engine repository keeps its own copy of this hook at the root (its PROTECTED list names the engine files,

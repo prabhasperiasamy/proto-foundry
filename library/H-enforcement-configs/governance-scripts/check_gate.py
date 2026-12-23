@@ -69,6 +69,27 @@ def may_approve_own_work(who):
     return bool(waiver) and str(waiver["approver_github"]).lower() == who.lower()
 
 
+DELEGATION = "governance/decisions/agent-delegation.yaml"
+
+
+def is_delegated_agent(who):
+    """True while the product owner's written delegation (DLG-001) names this agent login and its
+    expiry date has not passed. Lets the coordinator agent record gate decisions in an agreed window."""
+    path = os.path.join(ROOT, DELEGATION)
+    if not os.path.exists(path):
+        return False
+    try:
+        rec = read_record(path)
+    except Exception:
+        return False
+    expires = str(rec.get("expires") or "")
+    if not rec.get("delegate_github") or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", expires):
+        return False
+    if expires < datetime.date.today().isoformat():
+        return False
+    return str(rec["delegate_github"]).lower() == who.lower()
+
+
 def _scalar(value):
     """Turn the text after `key:` into a value: drop a trailing comment and the quotes."""
     value = value.strip()
@@ -168,7 +189,7 @@ def check_record(gate, feature, pr_author=None):
     who = str(rec.get("approver_github") or "")
     if not rec.get("approver") or not who:
         problems.append(f"{gate}: approver name and approver_github are required")
-    elif BOT_PAT.search(who):
+    elif BOT_PAT.search(who) and not is_delegated_agent(who):
         problems.append(f"{gate}: approver '{who}' looks like a bot or agent account")
     if pr_author and who and who.lower() == pr_author.lower() and not may_approve_own_work(who):
         problems.append(f"{gate}: approver '{who}' is the PR author (builder cannot approve; "

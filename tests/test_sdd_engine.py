@@ -313,6 +313,23 @@ def test_cli_install_check_round_trip(tmp_path, capsys):
     assert "sdd-engine:" in capsys.readouterr().err
 
 
+def test_a_library_file_listed_as_seeded_is_copied_once_and_then_left_alone(tmp_path):
+    """Seeded files can come from library_files too (the owner's decision of 23 Dec 2026 made three library
+    files seeded): copied when the product lacks them, kept when it has its own."""
+    manifest = MANIFEST.replace("  adapted_decision_pending:", "  seeded:\n    - .github/CODEOWNERS\n  adapted_decision_pending:")
+    files = {**ENGINE_FILES, "engine-manifest.yaml": manifest, ".github/CODEOWNERS": "* @engine-owner\n"}
+    engine = make_engine(tmp_path, files)
+    report = sdd_engine.install(engine, make_product(tmp_path))
+    assert (tmp_path / "product" / ".github/CODEOWNERS").read_text() == "* @engine-owner\n"
+    assert sorted(report.seeded) == [".github/CODEOWNERS", "agent.env"]
+    assert lock_of(tmp_path / "product")["seeded"][".github/CODEOWNERS"] == sha("* @engine-owner\n")
+    other = tmp_path / "other"
+    write(other, {".github/CODEOWNERS": "* @product-owner\n"})
+    report = sdd_engine.install(engine, other)
+    assert (other / ".github/CODEOWNERS").read_text() == "* @product-owner\n"
+    assert ".github/CODEOWNERS" in report.seeded_kept and ".github/CODEOWNERS" not in report.copied
+
+
 # --- this repository's own manifest ------------------------------------------------------------------------------
 
 def test_the_repository_manifest_names_only_files_the_engine_has():

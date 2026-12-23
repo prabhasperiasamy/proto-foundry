@@ -1,4 +1,4 @@
-<!-- id: J-Art2 | version: 2.7.0 | owner: security-lead | stage: all | status: draft -->
+<!-- id: J-Art2 | version: 2.8.0 | owner: security-lead | stage: all | status: draft -->
 # Art. 2 — Guardrails
 
 ## Purpose
@@ -34,7 +34,7 @@ The safety, behaviour and operating limits for every agent, and how each one is 
 ## Operational
 | ID | Rule | Enforced by |
 |---|---|---|
-| GR-O1 | Never approve, merge, release, deploy or apply infrastructure | Deny rules, branch rules, CODEOWNERS |
+| GR-O1 | Never approve, merge, release, deploy or apply infrastructure. The one exception is constitution Article 2.1's: under a delegation record that allows wave approvals, fixed rules in code approve the gates it names, and the orchestrator merges a feature into its wave branch and pushes `sdd/*` branches | Deny rules, branch rules (the base and `main` refuse the orchestrator's credential), CODEOWNERS |
 | GR-O2 | Never edit human-owned files | `protect_paths.py` hook, CI check |
 | GR-O3 | Work in feature branches only | Hook blocks commits on main; branch rules |
 | GR-O4 | Stop after 3 failed attempts on the same check | Prompt G04, session limits |

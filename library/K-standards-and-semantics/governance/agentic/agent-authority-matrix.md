@@ -1,4 +1,4 @@
-<!-- id: K-agent-authority | version: 2.7.0 | owner: security-lead | stage: all | status: draft -->
+<!-- id: K-agent-authority | version: 2.8.0 | owner: security-lead | stage: all | status: draft -->
 # Agent authority matrix
 
 ## Purpose
@@ -32,7 +32,7 @@ One table that says, for each kind of action, whether an agent may do it alone, 
 | **Tests and checks** | Add tests; fix a failing test by fixing the code | Change a threshold or budget | Weaken, skip or delete a test or check to pass |
 | **Test data** | Use the synthetic data packs | Add to the synthetic data generator | Use real data, real people, real addresses or real domains |
 | **Governance files** | Read them | Propose a change in a draft under `governance/packs/` | Edit the constitution, standards, registers, approvals, hooks, skills, CODEOWNERS or CI |
-| **Git and delivery** | Commit to the feature branch | Push, and open a draft pull request | Merge, approve, release, force-push, rewrite history, commit to `main` |
+| **Git and delivery** | Commit to the feature branch. Under a delegation record that allows wave approvals (constitution Article 2.1): push `sdd/*` branches, merge a feature into its wave branch, and open the wave's pull request | Push any other branch, and open a draft pull request | Merge into the base or `main`, approve outside a delegation, release, force-push, rewrite history, commit to `main` |
 | **Cost** | Estimate from the register | A new licence or usage charge | Decide capital or operating classification |
 
 ## Rules

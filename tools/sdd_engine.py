@@ -166,7 +166,9 @@ def verbatim_paths(manifest: dict, engine: Path) -> list[str]:
 
 
 def seeded_paths(manifest: dict) -> list[str]:
-    return sorted(manifest["engine_code"].get("seeded", []))
+    """Seeded files come from engine_code and from library_files alike: copied once, then the product's."""
+    return sorted(list(manifest["engine_code"].get("seeded", []))
+                  + list(manifest.get("library_files", {}).get("seeded", [])))
 
 
 def adapted_paths(manifest: dict) -> list[str]:

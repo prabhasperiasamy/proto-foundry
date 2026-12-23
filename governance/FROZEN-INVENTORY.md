@@ -148,3 +148,16 @@ Both source folders have since been removed from the repo; this table is the rec
 | 30 Nov 2026 | 2.5.0 | Types 12, 14 and 15 extended: skill test cases, skill and register checks, hook tests, Copilot hooks, policy as code, harness-quality workflow, register schemas, tooling matrix, vetting policy. Skill template moved out of the skills folder. Reason: review against the Harness Tooling Matrix | Pending — tech lead, security lead |
 | 30 Nov 2026 | 2.6.0 | No files added or removed. Integration catalogue rebuilt for 26 connectors; its schema, the connector standard, Microsoft guardrails, technology radar, connector skill and two path rules updated. Reason: Integration Simulation Specification v1.3 (draft), since superseded by v1.4 with no change to the connector inventory | Pending — architect, security lead |
 | 30 Nov 2026 | 2.7.0 | Nine files added: readiness test report, Azure hosting standard, template D15, skill `mock-service-development` (five files), `protected_paths.py`; and the tool `run_regression.py`. Hooks, checks, CI, gate catalogue, guidance and templates updated. Reason: end-to-end test and audit, see `readiness-test-report.md` | Pending — product owner, tech lead, security lead, architect |
+| 30 Nov 2026 | 2.7.1 | No files added or removed. Shell guard and protected paths extended for the orchestrator driver | Pending — tech lead, security lead |
+| 30 Nov 2026 | 2.8.0 | No files added or removed. Charter and gate check allow a single approver under a recorded, dated waiver | Pending — product owner, tech lead, security lead |
+| 30 Nov 2026 | 2.8.1 | No files added or removed. Gate check works without PyYAML; shell guard covers the driver's reset | Pending — tech lead, security lead |
+| 30 Nov 2026 | 2.8.2 | No files added or removed. Tool policy edit paths for roadmap, reviews and notes; baseline status rule | Pending — tech lead, security lead |
+| 30 Nov 2026 | 2.8.3 | No files added or removed. Worktree rule for agents; three review findings fixed in the constitution draft | Pending — tech lead, architect |
+| 30 Nov 2026 | 2.8.4 | No files added or removed. Tool policy matched to what each Spec Kit stage has to do | Pending — security lead, tech lead |
+| 30 Nov 2026 | 2.8.5 | No files added or removed. Gate check accepts the driver's feature id | Pending — tech lead |
+| 1 Dec 2026 | 2.8.6 | No files added or removed. Implementer's shell rules filled in | Pending — security lead, tech lead |
+| 1 Dec 2026 | 2.8.7 | No files added or removed. Rule for plan documents updated during implementation; guard covers rebind | Pending — tech lead, security lead |
+| 1 Dec 2026 | 2.8.8 | No files added or removed. Traceability check accepts the driver's feature id | Pending — tech lead |
+| 1 Dec 2026 | 2.8.9 | No files added or removed. Convergence runs when only expected approvals are stale | Pending — tech lead |
+| 1 Dec 2026 | 2.8.10 | No files added or removed. Inert Write deny rules removed from the Claude Code settings | Pending — security lead |
+| 1 Dec 2026 | 2.8.11 | No files added or removed. The stage-model wrapper is a protected path | Pending — security lead |
