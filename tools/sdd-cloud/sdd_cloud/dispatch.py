@@ -193,28 +193,29 @@ def room_now(runner, budget: dict, in_use: dict, report: DispatchReport) -> Room
     return Room(budget, vcpu_in_use(budget, running))
 
 
-def take_lock(store: ObjectStore, now: dt.datetime) -> int | None:
-    """The lock's generation, or None if a live dispatcher holds it."""
-    data = json.dumps({"expires_at": (now + dt.timedelta(seconds=LOCK_SECONDS)).isoformat()}).encode()
+def take_lock(store: ObjectStore, now: dt.datetime, key: str = LOCK_KEY, seconds: int = LOCK_SECONDS) -> int | None:
+    """The lock's generation, or None if a live holder has it. The dispatcher's lock by default; the
+    coordinator pass (ENG-01) takes its own under another key, with the same rules."""
+    data = json.dumps({"expires_at": (now + dt.timedelta(seconds=seconds)).isoformat()}).encode()
     try:
-        return store.create(LOCK_KEY, data)
+        return store.create(key, data)
     except AlreadyExists:
         pass
     try:
-        held, generation = store.read(LOCK_KEY)
+        held, generation = store.read(key)
     except NotFound:
         return None   # released while we looked: the next pass takes it
     if dt.datetime.fromisoformat(json.loads(held)["expires_at"]) > now:
         return None
     try:
-        return store.replace(LOCK_KEY, data, generation)   # it expired: its dispatcher died
+        return store.replace(key, data, generation)   # it expired: its holder died
     except GenerationMismatch:
         return None
 
 
-def release_lock(store: ObjectStore, generation: int) -> None:
+def release_lock(store: ObjectStore, generation: int, key: str = LOCK_KEY) -> None:
     try:
-        store.delete(LOCK_KEY, generation)
+        store.delete(key, generation)
     except (GenerationMismatch, NotFound):
         pass   # taken over after it expired; the new holder releases it
 
