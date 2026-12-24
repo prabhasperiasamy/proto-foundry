@@ -255,6 +255,84 @@ resource "google_cloud_run_v2_job" "nightly" {
   ]
 }
 
+# The coordinator pass --------------------------------------------------------------------------
+# Engine feature ENG-01 (ADR-ENGINE-02); spec ENG1-FR-01, ENG1-FR-10, ENG1-NFR-01. The gate watch in code:
+# every pass_interval it reads the bucket, writes the report of what waits for a person, raises the
+# gate-overdue incident and, outside wave approvals, queues a pr gate's suite. It runs the one image at
+# the dispatcher's size and as the dispatcher's identity: it starts the suite job and uses the state
+# objects, as the dispatcher does, and reads no secret. It decides nothing.
+
+resource "google_cloud_run_v2_job" "pass" {
+  count    = var.create_jobs ? 1 : 0
+  name     = "sdd-pass"
+  location = var.region
+  labels   = var.labels
+
+  deletion_protection = var.protect_jobs
+
+  template {
+    task_count = 1
+
+    template {
+      # T056: with the egress allow list on, all of the job's traffic goes through the sdd-egress network.
+      dynamic "vpc_access" {
+        for_each = var.enable_egress_allow_list ? [1] : []
+        content {
+          egress = "ALL_TRAFFIC"
+          network_interfaces {
+            network    = google_compute_network.egress[0].id
+            subnetwork = google_compute_subnetwork.egress[0].id
+          }
+        }
+      }
+
+      # A pass exits 0 whatever it found (ENG1-FR-09); the retry is only for a fault of the job.
+      max_retries     = 1
+      timeout         = var.pass_timeout
+      service_account = google_service_account.dispatch.email
+
+      containers {
+        image = local.image
+
+        resources {
+          limits = {
+            cpu    = local.dispatch_size.cpu
+            memory = local.dispatch_size.memory
+          }
+        }
+
+        env {
+          name  = "SDD_JOB_KIND"
+          value = "pass"
+        }
+        # status compares the report's age with this: a report older than two intervals means the pass is not running.
+        env {
+          name  = "SDD_PASS_INTERVAL_MINUTES"
+          value = tostring(var.pass_interval_minutes)
+        }
+        env {
+          name  = "SDD_CLOUD_BUCKET"
+          value = google_storage_bucket.state.name
+        }
+        env {
+          name  = "SDD_CLOUD_PROJECT"
+          value = var.project_id
+        }
+        # The pass lists the step, coordinator and suite jobs' executions in this region, as status does.
+        env {
+          name  = "SDD_CLOUD_REGION"
+          value = var.region
+        }
+      }
+    }
+  }
+
+  depends_on = [
+    google_project_service.api,
+    google_storage_bucket_iam_member.dispatch_uses_state_objects,
+  ]
+}
+
 # The coordinator job ------------------------------------------------------------------------------
 # Plan sections 10.1 and 13; spec FR-49; tasks T049. It drafts a gate's decision with Claude Code,
 # with the one credential, like the step jobs, at the light size. Since phase 7 it runs as its own
