@@ -139,6 +139,13 @@ The secret is `sdd-claude-oauth-token` in `oauth_token` mode (yours since 8 Dec 
 
 Settings in `sdd-cloud.yaml` need no rebuild: the jobs read them from the run's checkout.
 
+**Where to build from (0.2.2):** every file the image copies is engine code, and the `package.json` and lock
+file it warms the npm cache and installs Playwright's Chromium from are the engine root's sample files, so the
+one image a foundry runs is built from the engine checkout at a tagged version, not from a product. Run the
+commands below in the engine checkout with `--tfvars` naming the foundry's values file (it lives in a product
+checkout or anywhere outside git); a build from a product checkout still works and uses its own
+`owner.tfvars`. Products follow the Playwright version the engine's package file pins.
+
 1. **Preview:** prints every command, and runs and writes nothing.
    ```
    sdd-cloud image build --dry-run
@@ -149,7 +156,7 @@ Settings in `sdd-cloud.yaml` need no rebuild: the jobs read them from the run's 
    ```
    - It refuses if a file the image copies is not committed, and prints the commit it builds.
    - It builds in Cloud Build in the Australian region.
-   - It writes the new digest into the `image_digest` line of `owner.tfvars`, printing the old and new values.
+   - It writes the new digest into the `image_digest` line of `owner.tfvars` (or the `--tfvars` file), printing the old and new values.
    - It runs `terraform plan`. It never applies.
 3. **Deploy:** read the plan; it should change only each job's image. Then apply:
    ```

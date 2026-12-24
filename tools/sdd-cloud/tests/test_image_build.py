@@ -249,3 +249,43 @@ def test_every_path_the_dockerfile_copies_is_sent_to_the_build():
     assert copied, "no COPY lines found"
     unsent = [path for path in copied if not any(path == item or path.startswith(item + "/") for item in sent)]
     assert unsent == [], f"the Dockerfile copies paths the ignore file does not send: {unsent}"
+
+
+# --- 0.2.2: the image is built from the engine, with the foundry's values file named ------------------------------
+
+def test_the_engine_root_has_the_package_files_the_image_copies():
+    """The Dockerfile warms npm and installs Playwright's Chromium from package.json and its lock at the root; the
+    engine root carries the sample's, so the image is built from the engine, not from a product."""
+    for name in ("package.json", "package-lock.json"):
+        assert (REPO_ROOT / name).is_file(), name
+    package = json.loads((REPO_ROOT / "package.json").read_text())
+    assert package["private"] is True
+    pinned = package["devDependencies"]["@playwright/test"]
+    lock = json.loads((REPO_ROOT / "package-lock.json").read_text())
+    assert lock["packages"]["node_modules/@playwright/test"]["version"] == pinned
+
+
+def test_a_values_file_outside_the_checkout_is_read_written_and_planned_by_its_path(repo, tmp_path, capsys):
+    """A build from the engine root names the foundry's owner.tfvars, which lives elsewhere."""
+    (repo / TERRAFORM / "owner.tfvars").unlink()
+    elsewhere = tmp_path / "foundry" / "owner.tfvars"
+    elsewhere.parent.mkdir()
+    elsewhere.write_text(TFVARS)
+
+    assert main(["image", "build", "--tfvars", str(elsewhere)]) == 0
+
+    assert elsewhere.read_text() == TFVARS.replace(OLD_DIGEST, NEW_DIGEST)
+    calls = cloud_calls(tmp_path)
+    assert calls[3]["args"] == ["plan", f"-var-file={elsewhere.resolve()}"]
+    assert Path(calls[3]["cwd"]).resolve() == (repo / TERRAFORM).resolve()
+    assert f"terraform apply -var-file={elsewhere.resolve()}" in capsys.readouterr().out
+
+
+def test_dry_run_with_a_values_file_elsewhere_names_it_and_writes_nothing(repo, tmp_path, capsys):
+    elsewhere = tmp_path / "owner.tfvars"
+    elsewhere.write_text(TFVARS)
+    assert main(["image", "build", "--dry-run", "--tfvars", str(elsewhere)]) == 0
+    assert f"set image_digest in {elsewhere.resolve()}" in capsys.readouterr().out
+    assert cloud_calls(tmp_path) == []
+    assert elsewhere.read_text() == TFVARS
+

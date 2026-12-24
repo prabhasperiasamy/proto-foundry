@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.2 (unreleased; branch engine/0.2.2, 24 December 2026)
+
+The job image is the engine's, built from the engine (owner, 24 December 2026: "apply fixes 1 & 2").
+
+- The engine root carries the sample product's `package.json` and `package-lock.json` (Node 24.18.0,
+  `@playwright/test` 1.65.1, the first product's pins). The Dockerfile warms the npm cache and installs
+  Playwright's Chromium from them, so the one image a foundry runs is built from the engine checkout at a
+  tagged version and no product's lock file decides which Chromium is baked in. Products follow the
+  Playwright version pinned here; a second product with another major is the owner's decision
+  (`docs/independence.md`, the image).
+- `sdd-cloud image build --tfvars FILE` names a Terraform values file outside the checkout, so a build from
+  the engine root uses the foundry's file; a build from a product checkout still uses its own `owner.tfvars`.
+  Three tests in `tests/test_image_build.py`.
+- `image_extra_tools` is retired: it was read and never acted on, so the first product's `[bicep]` promised a
+  tool the image never had (its `npm run test:infra` needs it; the laptop runs that). The settings refuse the
+  key with what to do instead (`RETIRED_KEYS` in `config.py`, `docs/sdd-cloud-yaml.md`). **Upgrading a
+  product that sets it:** delete the line from its `sdd-cloud.yaml` in the same commit as the upgrade.
+- Observed: 103 cloud tests around the changed modules and 56 root tests pass; the image itself is not
+  rebuilt by this change (nothing it copies changed in a way a product needs; the next rebuild, from the
+  engine, picks it up).
+
 ## 0.2.1 (24 December 2026)
 
 - Two cloud tests the engine installs into every product read the repository's own `sdd-cloud.yaml` and

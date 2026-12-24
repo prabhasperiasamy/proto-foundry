@@ -34,6 +34,27 @@ TFVARS_NAME = "owner.tfvars"
 PLAN_COMMAND = ["terraform", "plan", f"-var-file={TFVARS_NAME}"]
 APPLY_TEXT = f"cd {TERRAFORM_DIR} && terraform apply -var-file={TFVARS_NAME}"
 
+
+def tfvars_path(repo: Path, chosen: str | None) -> Path:
+    """The Terraform values file: owner.tfvars in the checkout's terraform folder, or the file --tfvars names.
+    The engine root has no owner.tfvars by design, so a build from the engine (0.2.2: one image per foundry,
+    built from the engine at a tagged version) names the foundry's file."""
+    return Path(chosen).expanduser().resolve() if chosen else repo / TERRAFORM_DIR / TFVARS_NAME
+
+
+def plan_command(tfvars: Path, repo: Path) -> list[str]:
+    """terraform plan with the values file, run in the checkout's terraform folder; a file outside it is named
+    by its full path."""
+    if tfvars == repo / TERRAFORM_DIR / TFVARS_NAME:
+        return PLAN_COMMAND
+    return ["terraform", "plan", f"-var-file={tfvars}"]
+
+
+def apply_text(tfvars: Path, repo: Path) -> str:
+    if tfvars == repo / TERRAFORM_DIR / TFVARS_NAME:
+        return APPLY_TEXT
+    return f"cd {TERRAFORM_DIR} && terraform apply -var-file={tfvars}"
+
 # Spec FR-09: Terraform takes the image by digest, never by tag (the same check as variables.tf).
 DIGEST_FORM = re.compile(r"sha256:[0-9a-f]{64}")
 # One `image_digest = "..."` line; a commented-out line does not count.
@@ -84,14 +105,14 @@ def build_settings(config: CloudConfig, environ) -> BuildSettings:
 
 
 def current_digest(tfvars: Path) -> str:
-    """The image_digest value in owner.tfvars. Refuses before the build if it cannot be changed."""
+    """The image_digest value in the values file. Refuses before the build if it cannot be changed."""
     if not tfvars.exists():
-        raise ImageBuildRefusal(f"{TERRAFORM_DIR / TFVARS_NAME} does not exist. Copy "
-                                f"{TERRAFORM_DIR}/examples/owner.tfvars.example to it and fill it in first.")
+        raise ImageBuildRefusal(f"{tfvars} does not exist. Copy "
+                                f"{TERRAFORM_DIR}/examples/owner.tfvars.example to it and fill it in first "
+                                f"(or name your foundry's file with --tfvars).")
     lines = [line for line in tfvars.read_text().splitlines() if DIGEST_LINE.match(line)]
     if len(lines) != 1:
-        raise ImageBuildRefusal(f"{TERRAFORM_DIR / TFVARS_NAME} needs exactly one image_digest line; "
-                                f"it has {len(lines)}.")
+        raise ImageBuildRefusal(f"{tfvars} needs exactly one image_digest line; it has {len(lines)}.")
     return DIGEST_LINE.match(lines[0]).group(2)
 
 
@@ -159,10 +180,10 @@ def wait_for_build(repo: Path, settings: BuildSettings, build_id: str) -> dict:
         waited += POLL_SECONDS
 
 
-def build_image(repo: Path, config: CloudConfig, environ, dry_run: bool = False) -> int:
+def build_image(repo: Path, config: CloudConfig, environ, dry_run: bool = False, tfvars_file: str | None = None) -> int:
     """Run the five steps in the module docstring. Returns 0; a refusal raises ImageBuildRefusal."""
     settings = build_settings(config, environ)
-    tfvars = repo / TERRAFORM_DIR / TFVARS_NAME
+    tfvars = tfvars_path(repo, tfvars_file)
     old_digest = current_digest(tfvars)
     commit = commit_to_build(repo)
     print(f"Building the image from commit {commit}.")
@@ -172,9 +193,9 @@ def build_image(repo: Path, config: CloudConfig, environ, dry_run: bool = False)
         for command in (submit_command(settings), log_command(settings, "<build ID>"),
                         describe_command(settings, "<build ID>")):
             print(f"  {shlex.join(command)}")
-        print(f"  set image_digest in {TERRAFORM_DIR / TFVARS_NAME}: {old_digest} -> <digest from the build>")
-        print(f"  (in {TERRAFORM_DIR}) {shlex.join(PLAN_COMMAND)}")
-        print(f"Then you would apply with:\n  {APPLY_TEXT}")
+        print(f"  set image_digest in {tfvars}: {old_digest} -> <digest from the build>")
+        print(f"  (in {TERRAFORM_DIR}) {shlex.join(plan_command(tfvars, repo))}")
+        print(f"Then you would apply with:\n  {apply_text(tfvars, repo)}")
         return 0
 
     submitted = subprocess.run(submit_command(settings), cwd=repo, stdout=subprocess.PIPE, text=True)
@@ -185,9 +206,9 @@ def build_image(repo: Path, config: CloudConfig, environ, dry_run: bool = False)
     digest = digest_from(wait_for_build(repo, settings, build_id), image_name(settings, build_id))
 
     write_digest(tfvars, digest)
-    print(f"image_digest in {TERRAFORM_DIR / TFVARS_NAME}:\n  was {old_digest}\n  now {digest}")
-    if subprocess.run(PLAN_COMMAND, cwd=repo / TERRAFORM_DIR).returncode != 0:
-        raise ImageBuildRefusal(f"terraform plan failed (its message is above). owner.tfvars now holds {digest}; "
+    print(f"image_digest in {tfvars}:\n  was {old_digest}\n  now {digest}")
+    if subprocess.run(plan_command(tfvars, repo), cwd=repo / TERRAFORM_DIR).returncode != 0:
+        raise ImageBuildRefusal(f"terraform plan failed (its message is above). {tfvars.name} now holds {digest}; "
                                 f"the old value was {old_digest}.")
-    print(f"Read the plan above. If it is right, apply it yourself:\n  {APPLY_TEXT}")
+    print(f"Read the plan above. If it is right, apply it yourself:\n  {apply_text(tfvars, repo)}")
     return 0

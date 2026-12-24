@@ -90,7 +90,7 @@ The settings `auto_start` (automatic starts) and `retry` (bounded retries) are i
 
 | Command | What it does |
 |---|---|
-| `image build` | Builds the job image in Cloud Build, sets its digest in your tfvars file and runs `terraform plan`. You apply. `--dry-run` prints each command only. |
+| `image build` | Builds the job image in Cloud Build, sets its digest in your tfvars file and runs `terraform plan`. You apply. `--dry-run` prints each command only. `--tfvars FILE` names a values file outside the checkout: the image is built from the engine checkout at a tagged version (runbook section 3). |
 
 ## Tests
 

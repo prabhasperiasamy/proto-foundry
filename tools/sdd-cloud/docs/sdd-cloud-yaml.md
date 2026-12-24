@@ -33,7 +33,6 @@ A stage is heavy when the stretch it runs, up to the next gate, builds or tests 
 | `records` | Where `sdd-cloud records` puts each owner record file: a list of `{match: <file pattern>, to: <folder>}` (FR-48). | `[]` | `[]` |
 | `nightly` | The nightly browser run (FR-40). The job runs `command`. `schedule` and `timezone` are for people: the Terraform variables `nightly_schedule` and `nightly_timezone` set the real schedule, so keep them the same. | none | `{command: "npm ci --silent && npm run test:e2e", schedule: "0 1 * * *", timezone: Australia/Sydney}` |
 | `coordination` | How the coordinator job decides gates: `mode` is `draft`, `delegated` or `off`. `features_from` names the decision record that lists the features. `wave_approvals` (phase 7, FR-84) turns on two approvals per wave: the cloud then decides every gate between a wave's start and end approvals. It needs `mode: delegated`, and DLG-001 on the base must allow it too (runbook 10.2). | `{mode: draft, features_from: null, wave_approvals: false}` | `{mode: delegated, features_from: governance/decisions/agent-delegation.yaml}` |
-| `image_extra_tools` | Tools the repository's tests need in the image. Read, but no code acts on it: the image's Dockerfile decides what is installed. It records the need for a person. | `[]` | `[bicep]` |
 | `laptop_only` | `npm run` script patterns the cloud does not run. `pull` lists them as steps for the laptop (FR-58). | `[]` | `[]` |
 | `gate_suite` | The gate suite (FR-59, FR-60). See below. | none | see the file |
 | `merge_step` | The merge step (FR-61, FR-62). See below. | none | see the file |
@@ -89,3 +88,11 @@ These are fixed. Each is a convention of the driver, or of sdd-cloud itself, not
 2. Write its `sdd-cloud.yaml`. `tests/fixtures/sample-repo/sdd-cloud.yaml` is the smallest file that works. To share a bucket that another repository uses, set `bucket_prefix`.
 3. Make every stage its workflows can stop at part of a class. Run `tests/test_stage_classes.py` against its workflows.
 4. Run the sdd-cloud tests, then one stage in the cloud.
+
+## Retired keys
+
+The settings refuse these with the reason, so a misspelling is never mistaken for one of them.
+
+| Key | Retired | Why |
+|---|---|---|
+| `image_extra_tools` | 0.2.2 | Read, never acted on. The image's Dockerfile decides what is installed, and the one image a foundry runs is built from the engine at a tagged version. A tool a product's checks need is an engine change. |

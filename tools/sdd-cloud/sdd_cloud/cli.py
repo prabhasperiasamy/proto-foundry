@@ -657,7 +657,7 @@ def main(argv: list[str]) -> int:
 def dispatch(args, repo: Path, config: CloudConfig) -> str:
     """Run the chosen command and return what to print."""
     if args.command == "image":
-        build_image(repo, config, os.environ, dry_run=args.dry_run)
+        build_image(repo, config, os.environ, dry_run=args.dry_run, tfvars_file=args.tfvars)
         return ""
     if args.command == "records":
         return records(repo, args.feature_id, args.files, config)
@@ -870,6 +870,10 @@ def command_line() -> argparse.ArgumentParser:
     image = commands.add_parser("image", help="the job image").add_subparsers(dest="image_command", required=True)
     build = image.add_parser("build", help="build the image in Cloud Build, set its digest in owner.tfvars and "
                                            "run terraform plan; you apply")
+    build.add_argument("--tfvars", default=None, metavar="FILE",
+                       help="the Terraform values file to read and update, when it is not this checkout's "
+                            "tools/sdd-cloud/terraform/owner.tfvars (a build from the engine root names the "
+                            "foundry's file)")
     build.add_argument("--dry-run", action="store_true", help="print each command; run and write nothing")
     return parser
 

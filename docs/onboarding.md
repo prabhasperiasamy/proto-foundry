@@ -24,6 +24,14 @@ The project ID and the bucket name are the owner's and live in the shell (`SDD_C
 2. **Register and upload the base:** `sdd-cloud sync-base`. The first use of the store registers the product's prefix under `repositories/`, so the scheduled dispatcher finds its queue. Run it again whenever the base moves.
 3. **The first feature:** approve its start gate on the laptop (`sdd approve F-001 start --by <owner login>`), then `sdd-cloud run F-001`; `sdd-cloud status` shows it queued, the dispatcher starts it on its schedule, and `sdd-cloud pull F-001` brings it back with the engine line in its report.
 
+## The image
+
+A foundry runs one job image for every product. It is built from the engine checkout at a tagged version
+(`sdd-cloud image build --tfvars <the foundry's values file>` in the engine), because every file it copies is
+engine code and its npm cache and Playwright's Chromium come from the engine root's sample `package.json` and
+lock. A product never shapes the image: a tool a product's checks need is an engine change, and products follow
+the Playwright version the engine pins (CHANGELOG 0.2.2). The retired `image_extra_tools` setting is refused.
+
 ## What stays on the laptop
 
 The start and pull request decisions, the constitution gate, quarantine releases, and today the pull, the merge step and the gate suite that the coordinator runs. `docs/proposals/coordinator-in-the-cloud.md` proposes moving the coordinator into the foundry.

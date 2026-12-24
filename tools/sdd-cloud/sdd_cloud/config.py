@@ -17,8 +17,15 @@ from sdd_cloud.vcpu import DEFAULT_SIZES, budget_of
 REQUIRED_KEYS = ("base_branch", "driver", "manifest", "region", "driver_inputs",
                  "worktree_ignored_keep", "stage_classes")
 OPTIONAL_KEYS = ("snapshot_exclude", "timeouts", "slots", "records", "nightly", "coordination",
-                 "image_extra_tools", "laptop_only", "gate_suite", "merge_step", "train", "bucket_prefix",
+                 "laptop_only", "gate_suite", "merge_step", "train", "bucket_prefix",
                  "auto_start", "retry", "github", "vcpu", "browser_channel_env")
+# Keys that existed once and did nothing; the settings refuse them so a product does not keep a promise the
+# image never kept. The value says what to do instead.
+RETIRED_KEYS = {
+    "image_extra_tools": "no code ever acted on it: the image's Dockerfile decides what is installed, and the one "
+                         "image a foundry runs is built from the engine (0.2.2). Delete the line; a tool a product's "
+                         "checks need is an engine change (docs/onboarding.md, the image).",
+}
 
 # The engine (proposal step 4): the environment variable the product's browser tests read to pick a browser
 # channel. The job removes it so the tests run in Playwright's Chromium (spec Q14, FR-57); the laptop
@@ -93,7 +100,6 @@ class CloudConfig:
     records: list
     nightly: dict | None
     coordination: dict
-    image_extra_tools: list
     laptop_only: list
     gate_suite: dict | None
     merge_step: dict | None
@@ -132,7 +138,6 @@ def load_config(path: Path) -> CloudConfig:
         records=list(raw.get("records") or []),
         nightly=raw.get("nightly"),
         coordination=read_coordination(raw.get("coordination")),
-        image_extra_tools=list(raw.get("image_extra_tools") or []),
         laptop_only=list(raw.get("laptop_only") or []),
         gate_suite=read_gate_suite(raw.get("gate_suite")),
         merge_step=read_merge_step(raw.get("merge_step")),
@@ -164,6 +169,9 @@ def check_keys(raw: dict) -> None:
     for key in REQUIRED_KEYS:
         if key not in raw:
             raise ConfigError(f"sdd-cloud.yaml is missing the key '{key}'. Add it (plan section 3).")
+    for key, reason in RETIRED_KEYS.items():
+        if key in raw:
+            raise ConfigError(f"sdd-cloud.yaml has '{key}', a retired key: {reason}")
     for key in raw:
         if key not in REQUIRED_KEYS and key not in OPTIONAL_KEYS:
             raise ConfigError(f"sdd-cloud.yaml has an unknown key '{key}'. Remove it or fix its spelling.")

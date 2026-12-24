@@ -99,7 +99,6 @@ vcpu: {max: 200, heavy: 8, light: 2}
 records: []                                # owner-record destinations: the owner names them (plan section 3)
 nightly: {command: "npm ci --silent && npm run test:e2e", schedule: "0 1 * * *", timezone: Australia/Sydney}  # spec Q12
 coordination: {mode: delegated, features_from: governance/decisions/agent-delegation.yaml}  # spec Q8; drafts when the delegation does not cover
-image_extra_tools: []                      # tools the product's checks need beyond the image's (for example bicep)
 laptop_only: []                            # spec FR-58, Q13: steps only a laptop can run; empty when every check runs in the cloud
 # The variable the product's Playwright configs read to pick a browser channel. The job removes it so the
 # tests use Playwright's bundled Chromium (Q14). Name it as the product's test configuration does.

@@ -47,6 +47,11 @@ Where the first product's text still stands and why:
   `docs/owner-steps.md` step 4 is the owner's `cp`. The residue test names them `pending_owner_sync`.
 - **The cloud module's history.** `tools/sdd-cloud/docs/` (spec, plan, tasks, runbook) cites the first
   product's paths and decisions as history. It is not rewritten; the README says what it is.
+- **The image.** Until 0.2.1 the Dockerfile copied the building product's `package.json` and lock, so the
+  image could only be built from a product and carried that product's Playwright pin. Since 0.2.2 the engine
+  root's sample package files feed it and `image build --tfvars` builds from the engine; `image_extra_tools`,
+  read and never acted on, is retired. Decision for the owner when a second product arrives: one Playwright
+  version per foundry, pinned in the engine, products follow it.
 - **The Australian region.** `sdd_cloud/config.py` refuses a region outside Australia, which was the first
   product's contract. **Follow-up:** an `allowed_regions` setting whose sample value is Australia, so a
   product's residency rule is its own setting and the check stays.

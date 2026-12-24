@@ -15,5 +15,4 @@ records:
   - {match: "directory-review-GEN-*.yaml", to: "records/"}
 nightly: {command: "npm run test:e2e", schedule: "0 1 * * *", timezone: Australia/Sydney}
 coordination: {mode: delegated, features_from: governance/decisions/agent-delegation.yaml}
-image_extra_tools: [bicep]
 laptop_only: ["test:e2e:shots-*"]

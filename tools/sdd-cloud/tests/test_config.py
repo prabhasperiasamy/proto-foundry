@@ -23,8 +23,15 @@ def test_fr53_reads_every_key_of_the_settings_file():
     assert config.nightly == {"command": "npm run test:e2e", "schedule": "0 1 * * *", "timezone": "Australia/Sydney"}
     assert config.coordination == {"mode": "delegated", "features_from": "governance/decisions/agent-delegation.yaml",
                                    "wave_approvals": False}
-    assert config.image_extra_tools == ["bicep"]
     assert config.laptop_only == ["test:e2e:shots-*"]
+
+
+def test_a_retired_key_is_refused_with_what_to_do_instead(tmp_path):
+    # image_extra_tools was read and never acted on; a product keeping it would expect a tool the image lacks.
+    path = tmp_path / "sdd-cloud.yaml"
+    path.write_text((FIXTURES / "sdd-cloud.minimal.yaml").read_text() + "image_extra_tools: [bicep]\n")
+    with pytest.raises(ConfigError, match="retired key.*Delete the line"):
+        load_config(path)
 
 
 def test_fr53_applies_the_plan_defaults_to_keys_left_out():
@@ -36,7 +43,6 @@ def test_fr53_applies_the_plan_defaults_to_keys_left_out():
     assert config.records == []
     assert config.nightly is None
     assert config.coordination == {"mode": "draft", "features_from": None, "wave_approvals": False}
-    assert config.image_extra_tools == []
     assert config.laptop_only == []
 
 
