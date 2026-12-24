@@ -164,7 +164,14 @@ def test_the_outcome_says_when_no_engine_lock_is_present(tmp_path):
     assert "engine:" not in pull(home, FEATURE_ID, CONFIG, store, DRIVER)
 
 
-def test_the_repository_settings_name_the_sample_products_variable():
-    # The sample product's settings at the engine root name the variable its Playwright config reads.
-    config = load_config(Path(__file__).resolve().parents[3] / "sdd-cloud.yaml")
-    assert config.browser_channel_env == "SAMPLE_BROWSER_CHANNEL"
+def test_the_repository_settings_name_the_browser_variable():
+    # This test is installed into every product with the engine (engine-manifest.yaml, engine_code), so it reads
+    # the settings of whichever repository it runs in. At the engine root they are the sample product's and must
+    # name its variable; in a product (one with .sdd-engine.lock) they are the product's own, so only the form
+    # is checked: the variable its Playwright config reads, named as the module expects (0.2.1).
+    root = Path(__file__).resolve().parents[3]
+    config = load_config(root / "sdd-cloud.yaml")
+    if (root / ".sdd-engine.lock").is_file():
+        assert config.browser_channel_env and config.browser_channel_env.endswith("_BROWSER_CHANNEL")
+    else:
+        assert config.browser_channel_env == "SAMPLE_BROWSER_CHANNEL"

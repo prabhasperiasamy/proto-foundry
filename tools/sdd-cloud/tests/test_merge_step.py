@@ -516,10 +516,18 @@ def test_fr61_merge_step_settings_that_could_not_work_are_refused(tmp_path, chan
         write_settings(tmp_path, settings)
 
 
-def test_fr61_the_repository_settings_list_the_four_series():
-    config = load_config(FIXTURES.parents[3] / "sdd-cloud.yaml")
-    assert [series["series"] for series in config.merge_step["numbers"]] == [
-        "fixture pack version", "architecture sections", "api rules", "routing rules"]
+def test_fr61_the_repository_settings_list_their_series():
+    # Installed into every product: at the engine root the settings are the sample product's and list its four
+    # series; in a product (one with .sdd-engine.lock) they are the product's own, so only the form is checked:
+    # at least one series, each with a name, a rule and the files it is set in (0.2.1).
+    root = FIXTURES.parents[3]
+    config = load_config(root / "sdd-cloud.yaml")
+    series = config.merge_step["numbers"]
+    if (root / ".sdd-engine.lock").is_file():
+        assert series and all({"series", "rule", "set_in"} <= set(entry) for entry in series)
+    else:
+        assert [entry["series"] for entry in series] == [
+            "fixture pack version", "architecture sections", "api rules", "routing rules"]
 
 
 # --- The command --------------------------------------------------------------------------------------------------

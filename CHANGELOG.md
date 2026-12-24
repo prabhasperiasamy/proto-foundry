@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 (24 December 2026)
+
+- Two cloud tests the engine installs into every product read the repository's own `sdd-cloud.yaml` and
+  asserted the sample product's values (the browser variable; the four merge-step series). In a product they
+  would assert against its own settings and fail: observed in a product written by `init` carrying the first
+  product's settings, where the 0.2.0 tests fail and these pass. They now assert the sample's values only at
+  the engine root (no `.sdd-engine.lock`) and the settings' form in a product. Found by a read-only upgrade
+  preview of the first product before its adoption of the two-gate mode; no product had upgraded to 0.2.0.
+
 ## 0.2.0 (24 December 2026)
 
 The engine knows no product (`docs/independence.md`; owner, 24 December 2026: "apply these changes carefully").
