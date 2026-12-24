@@ -10,7 +10,7 @@ One repository for everything that builds a product by spec-driven development w
 | The installer | `tools/sdd_engine.py` (`install`, `check`, `diff`, `upgrade`); `engine-manifest.yaml`; `tests/test_sdd_engine.py` | Puts the engine into a product repository at a pinned version, in place, and records every file's hash in the product's `.sdd-engine.lock`; keeps it there across upgrades. Section "Installing into a product". The older `tools/setup_product_repo.py` and `library/tools/install_into_repo.py` set a new product up from scratch (Spec Kit, the library, the baseline manifest). |
 | The engine's own rules | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.github/`, `governance/` | The engine is governed by its own library, installed into itself. |
 
-**Status: 0.1.0, assembled on 22 December 2026, not yet installed anywhere.** The files were copied from the three repositories named in `docs/sources.md`, at the commits named there, by `git archive`, so nothing untracked (no Terraform variables, no state, no secrets) came with them. The SRIH product repository still runs from its own copies until its cutover (step 7 of the proposal below).
+**Status: released and installed.** The first product cut over to the engine on 22 December 2026 and runs v0.1.2 from this repository (its lock file records every engine file's hash); its cloud runs record the engine version they ran with. The files were first assembled from the repositories named in `docs/sources.md` by `git archive`, so nothing untracked (no Terraform variables, no state, no secrets) came with them.
 
 ## Why the root looks like a product
 
@@ -21,11 +21,16 @@ The proposal (`tools/sdd-cloud/docs/proposals/engine-repository.md`, section 3.1
 
 Only the library moved: `speckit-governed-sdd-library/` is `library/` here.
 
-## What at the root is still an example
+## The sample product at the root
 
-- `sdd-cloud.yaml`, `agent.env` and `.claude/settings.json` are SRIH's copies, kept so the cloud module's tests pass (several read them: the stage classes, the merge step's four number series, the vCPU budget, the agent's permission flags). They hold no secret and no real data; the merge step's series names are SRIH's synthetic data files. They are to be replaced by the sample product's settings when those tests move to `sdd-engine check` (proposal, section 5, "tests that read this repository's root").
-- `features.yml` and `.specify/memory/constitution.md` are the driver's own sample backlog and the Spec Kit constitution template, from the orchestrator repository.
-- `governance/` holds only the library-installed parts the engine itself needs (scripts, prompts, templates, harness, gates, schemas, agentic, evals, the governance documents). Nothing of SRIH's baseline, approvals, decisions, regulatory overlay or semantics is here.
+The root's product-level files belong to **Fieldnotes**, a small fictitious notes web app (TypeScript, vitest, Playwright) that exists only so the engine can be tested and so `sdd-engine init` has a complete example to write a product from. Nothing at the root names a real product.
+
+- `sdd-cloud.yaml`: Fieldnotes' cloud settings. The stage classes are derived from the workflows and are the same for every product; the gate suite commands, the merge step's series and the browser variable are the sample's. The cloud module's tests read this file.
+- `features.yml`: the sample backlog, born two-gate: every tier lists `[start, pr]` and `governed_gates: policy` (ADR-ENGINE-01). A product that wants a person at more gates lists them.
+- `agent.env` and `.claude/settings.json`: the agent's models and permissions, product-neutral.
+- `.specify/memory/constitution.md`: the Spec Kit constitution template. A product's constitution is written at its constitution stage.
+- `governance/`: only the library-installed parts the engine itself needs (scripts, prompts, templates, harness, gates, schemas, agentic, evals, the governance documents). No product's baseline, approvals, decisions, regulatory overlay or semantics is here.
+- `tools/sdd-cloud/docs/`: the cloud module's specification, plan, evidence and decisions as written while it was built for its first product. They are history and cite that product's paths; the live operating documents are `tools/sdd-cloud/docs/runbook.md` and `docs/onboarding.md`.
 
 ## Installing into a product
 

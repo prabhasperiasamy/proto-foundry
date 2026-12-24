@@ -164,7 +164,7 @@ def test_the_outcome_says_when_no_engine_lock_is_present(tmp_path):
     assert "engine:" not in pull(home, FEATURE_ID, CONFIG, store, DRIVER)
 
 
-def test_the_repository_settings_name_the_first_products_variable():
-    # The SRIH example settings at the engine root keep today's behaviour by naming the variable.
+def test_the_repository_settings_name_the_sample_products_variable():
+    # The sample product's settings at the engine root name the variable its Playwright config reads.
     config = load_config(Path(__file__).resolve().parents[3] / "sdd-cloud.yaml")
-    assert config.browser_channel_env == "SRIH_BROWSER_CHANNEL"
+    assert config.browser_channel_env == "SAMPLE_BROWSER_CHANNEL"

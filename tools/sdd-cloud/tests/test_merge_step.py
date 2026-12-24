@@ -519,7 +519,7 @@ def test_fr61_merge_step_settings_that_could_not_work_are_refused(tmp_path, chan
 def test_fr61_the_repository_settings_list_the_four_series():
     config = load_config(FIXTURES.parents[3] / "sdd-cloud.yaml")
     assert [series["series"] for series in config.merge_step["numbers"]] == [
-        "pack version", "architecture sections", "record-store rules", "seed-routing rules"]
+        "fixture pack version", "architecture sections", "api rules", "routing rules"]
 
 
 # --- The command --------------------------------------------------------------------------------------------------
