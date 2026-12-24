@@ -1,6 +1,7 @@
 # Proposal: the coordinator runs in the cloud
 
-**Status:** proposed, 24 December 2026. The owner decides (ADR-ENGINE-02). Nothing here is built.
+**Status:** accepted by the owner, 24 December 2026 (ADR-ENGINE-02). Planned as engine feature ENG-01,
+`docs/features/ENG-01-coordinator-pass/`. Nothing here is built.
 
 ## What the coordinator is today
 

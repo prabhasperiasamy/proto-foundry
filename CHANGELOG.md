@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- ADR-ENGINE-02 accepted (owner, 24 December 2026: "approve ADR-ENGINE-02, plan it as an engine feature"):
+  the coordinator's scheduled duties run in the cloud. Planned as engine feature ENG-01, the coordinator pass:
+  `docs/features/ENG-01-coordinator-pass/{spec,plan,tasks}.md`. A `pass` job kind on a schedule holds the gate
+  watch in code (a pending report in the bucket, `gate-overdue` events after `coordination.overdue_minutes`,
+  the gate suite queued at the pr gate outside wave approvals), `status` shows the report first, and the
+  library's gate watch rule points at the pass. No decision moves to the cloud. Four open questions for the
+  owner with defaults (spec section 8). Nothing built; PROPOSAL version 0.3.0 when it ships.
+
 ## 0.2.2 (24 December 2026)
 
 The job image is the engine's, built from the engine (owner, 24 December 2026: "apply fixes 1 & 2").

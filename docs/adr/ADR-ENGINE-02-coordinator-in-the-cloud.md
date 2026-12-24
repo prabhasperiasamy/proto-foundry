@@ -1,6 +1,7 @@
 # ADR-ENGINE-02: the coordinator's scheduled duties run in the cloud
 
-- Status: proposed (owner decision pending; written 24 December 2026, nothing built)
+- Status: accepted (owner, 24 December 2026: "approve ADR-ENGINE-02, plan it as an engine feature"); planned as
+  `docs/features/ENG-01-coordinator-pass/` (spec, plan, tasks); nothing built yet
 - Decider: the product owner
 - Area: the cloud module (`sdd_cloud/coordinate.py`, `dispatch.py`, Terraform), the library's gate watch rules
 - Proposal: `docs/proposals/coordinator-in-the-cloud.md`
