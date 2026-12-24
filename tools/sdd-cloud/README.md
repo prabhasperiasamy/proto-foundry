@@ -34,6 +34,7 @@ Each command prints what it did, or why it refused and what to do instead; a ref
 | `pull --nightly` | Copies the nightly suite's results to `.sdd/coordinator/nightly/`. |
 | `decide F-NNN approve\|reject <gate>` | Records a gate decision on the laptop, then sends the next stage. `--no-run` records it only. |
 | `sync-base` | Sends the base branch, the laptop's driver state and the dispatcher's settings to the cloud. |
+| `onboard` | Prints the owner's steps for putting this product in the cloud, filled in from `sdd-cloud.yaml`; opens no bucket (`docs/onboarding.md` at the engine root). |
 
 ### Phase 6: from an intent file to pull requests
 

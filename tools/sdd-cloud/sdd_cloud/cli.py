@@ -56,6 +56,7 @@ from sdd_cloud.lease_commands import (break_lease, cancel_run, copy_missing_leas
 from sdd_cloud.manifest import download_with_manifest, upload_with_manifest
 from sdd_cloud.merge_refs import MERGE_MODES
 from sdd_cloud.merge_step import MergeStepStopped, merge_step
+from sdd_cloud.onboard import onboard_text
 from sdd_cloud.monitoring import all_leases, read_json, status_data, status_text, watch
 from sdd_cloud.nightly import pull_nightly, sync_base
 from sdd_cloud.engine_lock import engine_drift
@@ -666,6 +667,8 @@ def dispatch(args, repo: Path, config: CloudConfig) -> str:
         return check_pictures(repo, args.feature_id, config, scripts=args.scripts)
     if args.command == "merge-step":   # on the laptop only: no bucket, no job
         return merge_step(repo, args.feature_id, config)
+    if args.command == "onboard":      # before any bucket exists: the owner's commands, from the settings
+        return onboard_text(repo, config, os.environ)
     store, driver = open_repository_store(config), repo / config.driver   # phase 6, SC-11: its prefix if set
     for feature_id in copy_missing_leases(repo, store):   # phase 6, FR-72: before any other step
         # On stderr, so the output of status --json stays JSON.
@@ -778,6 +781,8 @@ def command_line() -> argparse.ArgumentParser:
                               help="pull every feature the cloud holds at its pr gate, each with the pictures "
                                    "check reminder")
     commands.add_parser("sync-base", help="upload the base branch for the nightly suite")
+    commands.add_parser("onboard", help="the owner's commands for putting this product in the cloud, filled in from "
+                                        "sdd-cloud.yaml; opens no bucket (docs/onboarding.md)")
     commands.add_parser("land", help="merge a feature approved at its pr gate (or C-0, R-F-NNN) into the base, "
                         "push the base after asking, and send it to the cloud").add_argument("run_id", metavar="F-NNN")
     gate_suite = commands.add_parser("gate-suite", help="run the feature's full test suite in parallel shards, "
