@@ -1,6 +1,6 @@
 # ENG-01: the coordinator pass — specification
 
-**Ready for review.** The owner accepted ADR-ENGINE-02 on 24 December 2026 ("approve ADR-ENGINE-02, plan it as an
+**Ready for review.** Built 24 December 2026 on the defaults of section 8 (owner: "Build with defaults"). The owner accepted ADR-ENGINE-02 on 24 December 2026 ("approve ADR-ENGINE-02, plan it as an
 engine feature"). This is the feature's specification; `plan.md` says how and `tasks.md` in what order. Nothing is
 built yet. IDs here (`ENG1-FR-`, `ENG1-NFR-`, `ENG1-US-`, `ENG1-SC-`) are the engine feature's own.
 
@@ -101,7 +101,7 @@ is due. No push notification (Q6). No second image (section 7).
 |---|---|---|
 | ENG1-SC-01 | A gate cannot wait unseen: within one interval of a gate starting to wait, the report names it; within one interval of `overdue_minutes`, an event records it. | Tests with a folder store and a clock; one observed run in the foundry with a feature held at a gate. |
 | ENG1-SC-02 | The laptop session is optional: every duty in the first product's gate watch rule has a cloud owner or an owner command, listed in the runbook section. | The runbook table; a day of the first product's remaining features run with no laptop session, reviewed by the owner. |
-| ENG1-SC-03 | Nothing a person owns moves: no `approve`, `reject`, `merge`, `land`, push or secret read in the pass's code path. | A test that the pass's store writes are only `reports/`, `events/`, `queue/` (suite entries) and `locks/`; the hook tests unchanged. |
+| ENG1-SC-03 | Nothing a person owns moves: no `approve`, `reject`, `merge`, `land`, push or secret read in the pass's code path. | A test that the pass's store writes are only `reports/`, `events/`, `queue/` (suite entries), `gate-suite/` (the suite's own upload) and `locks/`; the hook tests unchanged. |
 
 ## 7. Decisions carried in
 

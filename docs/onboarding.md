@@ -34,7 +34,10 @@ the Playwright version the engine pins (CHANGELOG 0.2.2). The retired `image_ext
 
 ## What stays on the laptop
 
-The start and pull request decisions, the constitution gate, quarantine releases, and today the pull, the merge step and the gate suite that the coordinator runs. `docs/proposals/coordinator-in-the-cloud.md` proposes moving the coordinator into the foundry.
+The start and pull request decisions, the constitution gate, quarantine releases, the pictures check (Q13), the
+pull and `land`. Since ENG-01 the gate watch is the cloud's: the `sdd-pass` job reports what waits, raises the
+`gate-overdue` incident and queues the pr gate's suite (`tools/sdd-cloud/docs/runbook.md` section 11), so a
+laptop session that coordinates is optional and keeps no list of its own.
 
 ## Leaving
 

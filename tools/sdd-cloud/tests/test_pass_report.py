@@ -5,13 +5,11 @@ The rows come from `status_data`'s needs-action rows, so a command here is the o
 report adds: since when a thing waits (the lease's history), who it waits for, which rows come from the
 laptop's snapshot, which laptop steps remain at a pr gate, and which gates are overdue.
 """
-import datetime as dt
 import json
 
 from fake_cloud_run import FakeJobRunner
 from test_monitoring import NOW, SLOTS, busy_bucket, cloud_feature, put_json
 
-from sdd_cloud.backends.localfs import FolderObjectStore
 from sdd_cloud.events import publish
 from sdd_cloud.layout import hold_key
 from sdd_cloud.lease import read_lease

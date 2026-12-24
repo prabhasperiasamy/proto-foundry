@@ -122,6 +122,7 @@ The driver's end-to-end tests (`tests/e2e.sh`, `tests/e2e-wave.sh`, `tests/e2e-g
 | 7 | The first product's cutover: install from the tag, commit the lock, `sync-base`, `image build` | owner | done 22 to 24 Dec 2026: on v0.1.2, cloud runs record the engine line |
 | 8 | A new product from the engine alone: `sdd-engine init`, then `sdd-cloud onboard` | agent, then the owner's proof run | init and onboard done 24 Dec 2026 (`docs/independence.md`); the proof run is the owner's |
 | 9 | The CI check from `pipeline/proposed/engine-ci.yml` | owner | draft written 24 Dec 2026; not yet run on GitHub |
+| 10 | ENG-01, the coordinator pass: the gate watch as a scheduled job (ADR-ENGINE-02) | agent, then the owner's release, image, apply and one observed pass | built 24 Dec 2026 on `engine/eng-01-coordinator-pass`; release 0.3.0 pending |
 
 ## Licence
 

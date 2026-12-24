@@ -124,7 +124,7 @@ def laptop_steps(feature: str, gate: str | None, coordination: dict) -> list[str
     if gate != "pr":
         return []
     if coordination.get("wave_approvals"):
-        return [f"wave end approval: sdd-cloud wave approve-end W<n> -m \"...\" once every feature of the wave is in"]
+        return ["wave end approval: sdd-cloud wave approve-end W<n> -m \"...\" once every feature of the wave is in"]
     return [f"pictures check: sdd-cloud pictures check {feature} (spec Q13, on the laptop, on the feature's commit)",
             f"decide: sdd-cloud decide {feature} approve pr -m \"...\" (or reject)"]
 
@@ -153,7 +153,7 @@ def render_markdown(report: dict) -> str:
     could not read (ENG1-FR-04)."""
     overdue_features = set(report.get("overdue") or [])
     rows = sorted(report["rows"], key=lambda row: (row["feature"] not in overdue_features,))
-    lines = [f"# Pending: what waits for a person",
+    lines = ["# Pending: what waits for a person",
              "",
              f"Pass at {report['at']}, every {report.get('interval_minutes') or '?'} minutes."]
     snapshot = report.get("snapshot")

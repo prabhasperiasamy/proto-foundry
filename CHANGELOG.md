@@ -1,14 +1,35 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (unreleased; branch engine/eng-01-coordinator-pass, 24 December 2026)
 
-- ADR-ENGINE-02 accepted (owner, 24 December 2026: "approve ADR-ENGINE-02, plan it as an engine feature"):
-  the coordinator's scheduled duties run in the cloud. Planned as engine feature ENG-01, the coordinator pass:
-  `docs/features/ENG-01-coordinator-pass/{spec,plan,tasks}.md`. A `pass` job kind on a schedule holds the gate
-  watch in code (a pending report in the bucket, `gate-overdue` events after `coordination.overdue_minutes`,
-  the gate suite queued at the pr gate outside wave approvals), `status` shows the report first, and the
-  library's gate watch rule points at the pass. No decision moves to the cloud. Four open questions for the
-  owner with defaults (spec section 8). Nothing built; PROPOSAL version 0.3.0 when it ships.
+Engine feature ENG-01, the coordinator pass (ADR-ENGINE-02 accepted by the owner, 24 December 2026: "approve
+ADR-ENGINE-02, plan it as an engine feature"; built on the spec's defaults: "Build with defaults").
+`docs/features/ENG-01-coordinator-pass/{spec,plan,tasks}.md`.
+
+- A new job kind, `pass`, on the one image: Cloud Scheduler starts `sdd-pass` every `pass_interval` (15 minutes).
+  Under its own lock it reads the bucket and leaves behind `reports/pending.json` and `.md` (what waits for a
+  person: feature, gate, who waits, since when, the command `status` prints), a `gate-overdue` event for each
+  gate waiting longer than `coordination.overdue_minutes` (30; 0 off; the owner's gates included and labelled; a
+  held feature excluded), and, outside wave approvals, one gate suite queued for a feature held at its pr gate.
+  It decides nothing and reads no secret; a pass that cannot read something warns and exits 0.
+  (`sdd_cloud/pass_report.py`, `sdd_cloud/coordinator_pass.py`, `job/entrypoint.py`.)
+- `sdd-cloud status` shows the report first, overdue gates marked, and says when the pass is not running (a
+  report older than two intervals); `--json` carries it as `pending`. `watch` prints `gate-overdue` with its
+  command. (`sdd_cloud/monitoring.py`; the report and lock keys in `layout.py`.)
+- Settings: `coordination.overdue_minutes`. Terraform: the `sdd-pass` job at the dispatcher's size and identity,
+  its Cloud Scheduler job, the scheduler's grant, `pass_interval`, `pass_interval_minutes`, `pass_timeout`.
+  The dispatcher's lock helpers take a key.
+- The library's gate watch rule (`tools/sdd_init_templates/library-A2-neutral.md`) hands the watch to the pass:
+  a session reads `status`, keeps no list of its own, treats `gate-overdue` as an incident. The library's own
+  `A2-AGENTS.md` and the first product's `AGENTS.md` are the owner's to update (`docs/owner-steps.md` step 5).
+- Docs: runbook section 11 (the pass, reading the report, when it is not running, turning the incident off, who
+  holds each duty), `sdd-cloud-yaml.md`, the module README, `docs/onboarding.md`.
+- Tests: 47 new (`test_pass_report.py`, `test_coordinator_pass.py`, `test_status_pending.py`,
+  `test_pass_terraform.py`, one in `test_sdd_init.py`); two coordination assertions in `test_config.py` carry the
+  new default. `terraform validate` passed in a scratch copy.
+
+Owner acts that remain (tasks ENG1-T019 to ENG1-T021): release 0.3.0; `image build` from the engine and apply,
+which creates `sdd-pass` and its schedule; observe one pass; copy the rule into the library and the first product.
 
 ## 0.2.2 (24 December 2026)
 
