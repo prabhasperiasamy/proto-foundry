@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased; branch engine/eng-01-coordinator-pass, 24 December 2026)
+## 0.3.0 (24 December 2026)
 
 Engine feature ENG-01, the coordinator pass (ADR-ENGINE-02 accepted by the owner, 24 December 2026: "approve
 ADR-ENGINE-02, plan it as an engine feature"; built on the spec's defaults: "Build with defaults").
