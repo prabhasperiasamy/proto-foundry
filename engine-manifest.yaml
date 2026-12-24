@@ -25,6 +25,7 @@ engine_code:
     - tools/sdd_governed.py
     - tools/agent_stage.py
     - tools/sdd_seed_record.py
+    - tools/sdd_amend_constitution.py
     - tools/setup_product_repo.py
     - tools/sdd_engine.py
     - workflows/**
