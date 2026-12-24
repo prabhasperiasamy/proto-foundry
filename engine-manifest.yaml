@@ -519,10 +519,6 @@ library_files:
       library: K-standards-and-semantics/governance/charter.md
     - path: governance/mcp-allowlist.yaml
       library: H-enforcement-configs/mcp-allowlist.yaml
-    - path: governance/pack-alignment-review.md
-      library: 00-governance/pack-alignment-review.md
-    - path: governance/readiness-test-report.md
-      library: 00-governance/readiness-test-report.md
     - path: governance/regulatory/domain-overlay-applicability.md
       library: K-standards-and-semantics/governance/regulatory/domain-overlay-applicability.md
     - path: governance/regulatory/obligations-register.yaml
@@ -575,11 +571,13 @@ library_files:
       library: K-standards-and-semantics/governance/semantics/integration-catalogue.yaml   # a template the product fills in; the product's own after the library install
     - path: governance/standards/graph-permission-register.yaml
       library: K-standards-and-semantics/governance/standards/graph-permission-register.yaml   # a template the product fills in; the product's own after the library install
-  # 5. Files with no library counterpart (40): Spec Kit's own init output (.specify/scripts, templates,
-  # .github speckit agents and prompts) is seeded by `specify init`, not by the engine; the rest is the product's.
+  # 5. Files with no library counterpart (46): Spec Kit's own init output (.specify/scripts, templates, state,
+  # .github speckit agents and prompts) and the product's own files. Never installed or upgraded by the engine;
+  # `sdd-engine init` copies them from the engine's sample once, for a new product, and they are its from then on.
   product:
     # The engine repository keeps its own copy of this hook at the root (its PROTECTED list names the engine files,
-    # commit 514ac69), so it is never installed: a product keeps the copy it has, from the library.
+    # commit 514ac69), so it is never installed or upgraded; `sdd-engine init` writes a new product's copy from it,
+    # without the engine-only lines, and the product keeps it from then on.
     - .claude/hooks/protected_paths.py
     - .github/agents/speckit.analyze.agent.md
     - .github/agents/speckit.checklist.agent.md
@@ -602,6 +600,12 @@ library_files:
     - .github/prompts/speckit.tasks.prompt.md
     - .github/prompts/speckit.taskstoissues.prompt.md
     - .specify/extensions.yml
+    - .specify/init-options.json          # Spec Kit state (what `specify init` wrote); a product owns it
+    - .specify/integration.json
+    - .specify/integrations/claude.manifest.json
+    - .specify/integrations/speckit.manifest.json
+    - .specify/workflows/speckit/workflow.yml
+    - .specify/workflows/workflow-registry.json
     - .specify/extensions/.registry
     - .specify/extensions/govgates/.specify-dev/agent-commands/copilot/speckit.govgates.check.agent.md
     - .specify/extensions/govgates/.specify-dev/agent-commands/copilot/speckit.govgates.pack.agent.md

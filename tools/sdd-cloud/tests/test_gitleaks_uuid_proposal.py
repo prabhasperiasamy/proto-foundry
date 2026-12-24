@@ -81,7 +81,7 @@ def rules_found(tmp_path, config, log_text: str) -> list[str]:
 
 
 def mention_rows(values) -> str:
-    return "".join(f'{{"srih_mentionKey":"{value}"}}\n' for value in values)
+    return "".join(f'{{"sample_mentionKey":"{value}"}}\n' for value in values)
 
 
 def test_fr77_the_gitleaks_patch_applies_to_this_branch_or_is_on_the_base():

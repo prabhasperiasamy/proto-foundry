@@ -59,8 +59,7 @@ SEEDS = [  # (template in the library, starter file in the repo)
 ]
 PREFIX_FILE = ("governance/trace-prefixes.txt",
                "# Extra requirement-ID prefixes for check_traceability.py, one per line.\n"
-               "# FR, FS, NFR and AC are built in. The SRIH baseline also uses these two:\n"
-               "SIM\nSYN\nBRU\n")
+               "# FR, FS, NFR and AC are built in. Add the prefixes this product's baseline uses.\n")
 NEXT = """
 Still to do by hand (in this order):
   1. python3 -m pip install pyyaml          # needed by governance/scripts/check_gate.py

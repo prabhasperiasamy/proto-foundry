@@ -39,3 +39,36 @@ cd /Users/karansai/code/proto-foundry/proto-foundry && python3 governance/script
 ```
 
 Since commit 514ac69 the root copy of this hook is the engine's own, so `engine-manifest.yaml` lists it under `product`: the installer never copies it into a product, and a product keeps the hook it has (the library copy under `library/H-enforcement-configs/claude-code/`).
+
+## 4. Sync the library's own copies from the neutral templates (24 Dec 2026)
+
+Four library files still carry the first product's text, and the hook refuses an agent's write to them (their names are protected everywhere). `sdd-engine init` already uses the neutral copies under `tools/sdd_init_templates/`; these commands make the library say the same. Run them from the engine root.
+
+```bash
+cp /Users/karansai/code/proto-foundry/proto-foundry/tools/sdd_init_templates/library-A2-neutral.md /Users/karansai/code/proto-foundry/proto-foundry/library/A-foundation-instructions/A2-AGENTS.md
+```
+```bash
+cp /Users/karansai/code/proto-foundry/proto-foundry/tools/sdd_init_templates/constitution-neutral.md /Users/karansai/code/proto-foundry/proto-foundry/library/J-agentic-harness/.specify/memory/constitution.md
+```
+```bash
+cp /Users/karansai/code/proto-foundry/proto-foundry/tools/sdd_init_templates/library-neutral/spectral.yaml /Users/karansai/code/proto-foundry/proto-foundry/library/H-enforcement-configs/policy-as-code/.spectral.yaml
+```
+```bash
+cp /Users/karansai/code/proto-foundry/proto-foundry/tools/sdd_init_templates/library-neutral/gitleaks.toml /Users/karansai/code/proto-foundry/proto-foundry/library/H-enforcement-configs/policy-as-code/.gitleaks.toml
+```
+The engine root's own `.gitleaks.toml` can take the same neutral copy; the engine repository has no synthetic data folders, so the first product's allowlists do no work here:
+```bash
+cp /Users/karansai/code/proto-foundry/proto-foundry/tools/sdd_init_templates/library-neutral/gitleaks.toml /Users/karansai/code/proto-foundry/proto-foundry/.gitleaks.toml
+```
+The governance charter names the first product in one sentence (line 8 of `library/K-standards-and-semantics/governance/charter.md`). Replace that sentence with the product-neutral one:
+```bash
+python3 -c "import re,pathlib; p=pathlib.Path('/Users/karansai/code/proto-foundry/proto-foundry/library/K-standards-and-semantics/governance/charter.md'); s=p.read_text(); s=re.sub(r'^The Stakeholder Relationship Intelligence Hub \(SRIH\) product:.*$', 'The product this repository builds: its applications, services, connectors, data stores, reporting, integrations, and the agents that help build them.', s, count=1, flags=re.M); p.write_text(s)"
+```
+Then check and commit:
+```bash
+cd /Users/karansai/code/proto-foundry/proto-foundry && python3 governance/scripts/test_hooks.py && gitleaks dir . --config .gitleaks.toml --no-banner && uv run --quiet --python 3.11 --with pytest --with pyyaml pytest tests/test_sdd_init.py -q -p no:cacheprovider
+```
+```bash
+cd /Users/karansai/code/proto-foundry/proto-foundry && git add library/A-foundation-instructions/A2-AGENTS.md library/J-agentic-harness/.specify/memory/constitution.md library/H-enforcement-configs/policy-as-code/.spectral.yaml library/H-enforcement-configs/policy-as-code/.gitleaks.toml .gitleaks.toml library/K-standards-and-semantics/governance/charter.md && git commit -m "library: product-neutral AGENTS and constitution templates, policy files and charter (synced from tools/sdd_init_templates)"
+```
+After this, remove `.spectral.yaml`, `.gitleaks.toml` and `governance/charter.md` from `pending_owner_sync` in `tests/test_sdd_init.py`, so the residue test guards them too.

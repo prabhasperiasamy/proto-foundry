@@ -51,7 +51,7 @@ echo "chromium     $("$chromium" --version)"
 if command -v google-chrome >/dev/null || command -v google-chrome-stable >/dev/null || [[ -e /opt/google/chrome ]]; then
   fail "Google Chrome is installed; the job must use Playwright's Chromium"
 fi
-[[ -z "${SRIH_BROWSER_CHANNEL+set}" ]] || fail "SRIH_BROWSER_CHANNEL is set; the tests must fall back to Playwright's Chromium"
+# The job removes the variable sdd-cloud.yaml names in browser_channel_env before the tests run (job/entrypoint.py), so the tests fall back to Playwright's Chromium.
 
 echo "== Font: Roboto is the default sans-serif (spec R15, Q13)"
 font="$(fc-match sans-serif)"

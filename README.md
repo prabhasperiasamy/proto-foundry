@@ -32,6 +32,16 @@ The root's product-level files belong to **Fieldnotes**, a small fictitious note
 - `governance/`: only the library-installed parts the engine itself needs (scripts, prompts, templates, harness, gates, schemas, agentic, evals, the governance documents). No product's baseline, approvals, decisions, regulatory overlay or semantics is here.
 - `tools/sdd-cloud/docs/`: the cloud module's specification, plan, evidence and decisions as written while it was built for its first product. They are history and cite that product's paths; the live operating documents are `tools/sdd-cloud/docs/runbook.md` and `docs/onboarding.md`.
 
+## Starting a new product
+
+One command writes a product that passes the lock check, runs the driver and passes the hooks' own tests (`tests/test_sdd_init.py` proves each of these against this checkout):
+
+```bash
+uv run /Users/karansai/code/proto-foundry/proto-foundry/tools/sdd_engine.py init --from /Users/karansai/code/proto-foundry/proto-foundry --into /path/to/new-product --name "Fieldnotes" --owner-github <owner login> --owner-name "<owner name>" --delegate-github <agent login> --delegate-name "<agent display name>" --expires 2027-06-30
+```
+
+It writes, in this order: the product's `sdd-cloud.yaml` (base branch, region, bucket prefix, browser variable, from the sample's), `features.yml` born two-gate, the code owners file with the owner's login; the engine by `install`, with the lock; the library's installed documents, Spec Kit's generated files and state, the hooks' shared protected-paths module, the starter folders and seed files; then `AGENTS.md` with the product's name, the constitution draft with Article 2.1 as the two-gate mode needs it (`tools/sdd_init_templates/constitution-neutral.md`), and the delegation record `governance/decisions/agent-delegation.yaml` naming the delegate the gate policy approves as. It never overwrites a file the product already has, and it refuses a product that has the engine (use `upgrade`). It ends with the steps only a person can do: the first commit, the baseline and G0, the constitution stage, the cloud onboarding, the first start gate. Options: `--slug`, `--region`, `--base-branch`, `--bucket-prefix`.
+
 ## Installing into a product
 
 `tools/sdd_engine.py` is run by a person, from any folder, with `uv` (it installs PyYAML on first use, like `tools/sdd.py`). The engine checkout is this repository at the tag to install. The product is any repository; the engine's files land at the same paths they have here.

@@ -339,6 +339,15 @@ def upgrade(engine, product, even_while_held: bool = False) -> Report:
 
 # --- the command line -----------------------------------------------------------------------------------------------
 
+def init_module():
+    """tools/sdd_init.py, next to this file: the init command lives there so that a product's copy of this
+    installer (which has no init to run) stays small. Imported by path, so `uv run tools/sdd_engine.py`
+    finds it from any working folder."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import sdd_init
+    return sdd_init
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="sdd-engine", description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -355,8 +364,15 @@ def main(argv=None) -> int:
     p.add_argument("--from", dest="engine", required=True)
     p.add_argument("--in", dest="product", default=".")
     p.add_argument("--even-while-held", action="store_true", help="upgrade although the cloud holds a feature")
+    sdd_init = init_module()
+    sdd_init.add_arguments(commands.add_parser("init", help="a new product from the engine: its settings, the "
+                                                            "engine, the library documents, the delegation record"))
     args = parser.parse_args(argv)
     try:
+        if args.command == "init":
+            options = sdd_init.options_from(args)
+            print(sdd_init.init(args.engine, args.product, options, install, read_manifest).text(options))
+            return 0
         if args.command == "install":
             report = install(args.engine, args.product)
         elif args.command == "check":
@@ -365,7 +381,7 @@ def main(argv=None) -> int:
             report = diff(args.engine, args.product)
         else:
             report = upgrade(args.engine, args.product, even_while_held=args.even_while_held)
-    except (EngineRefusal, ManifestError) as refusal:
+    except (EngineRefusal, ManifestError, sdd_init.InitRefusal) as refusal:
         print(f"sdd-engine: {refusal}", file=sys.stderr)
         return 2
     print(report.text())

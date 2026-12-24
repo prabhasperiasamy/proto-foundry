@@ -1,0 +1,29 @@
+# DLG-001: time-boxed delegation of gate decisions to fixed rules in code (constitution Article 2.1).
+# Written by the product owner when {name} was initialised ({date}); a person edits it by hand.
+# governance/scripts/check_gate.py and tools/sdd_governed.py read `delegate_github` and `expires`;
+# the delegation stops counting after `expires`.
+id: DLG-001
+delegated_by: "{owner_name}"
+delegated_by_github: "{owner_github}"
+delegate_name: "{delegate_name}"
+delegate_github: "{delegate_github}"
+role_delegated: >-
+  The gate decisions that the gate policy in features.yml leaves to fixed rules in code
+  (ADR-ENGINE-01): a spec, plan, tasks or convergence gate is approved in the delegate's name
+  when the stage's checks and its independent review are clean. Nothing else.
+features_named: []        # empty: the gate policy applies to every feature. Name features here to narrow it.
+waves_named: []           # the owner's wave start approval adds a wave here (sdd-cloud wave approve-start)
+wave_approvals: false     # true: between the owner's start and end approval of a wave, the cloud coordinator may
+                          # merge a feature it approved into the wave branch sdd/W<n> and push sdd/* branches
+not_delegated:
+  - The start gate and the pull request (pr) gate of every feature, and the constitution gate: a person decides them.
+  - Constitution amendments, and any change to security controls, data handling, residency or cost.
+  - Pushing any branch outside sdd/*, merging into the base branch or main, releases, live connectors, deploys.
+  - Editing human-owned files.
+compensating_controls:
+  - An independent review agent reviews every stage; the policy approves only when the review lists no blocking finding.
+  - Every approval is bound to file hashes and recorded in the delegate's name, never as the product owner.
+  - Every decision is logged in .sdd/audit.jsonl and in the feature's decision records.
+  - The product owner reviews every delegated decision at the pr gate, before any merge into the base branch.
+approved_on: "{date}"
+expires: "{expires}"

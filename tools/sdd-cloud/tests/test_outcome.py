@@ -166,15 +166,15 @@ def load_entrypoint():
 
 def test_fr57_the_stage_runs_without_the_browser_channel_and_with_the_run_environment(tmp_path, monkeypatch):
     browsers, tools = fake_browser_and_font(tmp_path)
-    monkeypatch.setenv("SRIH_BROWSER_CHANNEL", "chrome")
+    monkeypatch.setenv("OLD_PRODUCT_BROWSER_CHANNEL", "chrome")
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(browsers))
     monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ['PATH']}")
     inputs = {"git_identity": list(TEST_IDENTITY),
-              "settings": {"manifest": "features.yml", "browser_channel_env": "SRIH_BROWSER_CHANNEL"}}
+              "settings": {"manifest": "features.yml", "browser_channel_env": "OLD_PRODUCT_BROWSER_CHANNEL"}}
 
     env = load_entrypoint().job_environment(tmp_path, inputs, EXECUTION)
 
-    assert "SRIH_BROWSER_CHANNEL" not in env
+    assert "OLD_PRODUCT_BROWSER_CHANNEL" not in env
     assert env["SDD_RUN_ENVIRONMENT"] == run_environment(EXECUTION, os.environ)["summary"]
 
 
@@ -186,7 +186,7 @@ def test_fr29_fr57_pull_prints_the_result_and_environment_and_leaves_the_pack_as
 
     # SDD_STUB_DRIVER: the stub Spec Kit writes the plan gate's pack through the driver, as the real
     # workflow does, so the pack carries the run environment (adapter A6).
-    job = run_job(tmp_path, bucket, run_id, SDD_STUB_DRIVER=str(DRIVER), SRIH_BROWSER_CHANNEL="chrome")
+    job = run_job(tmp_path, bucket, run_id, SDD_STUB_DRIVER=str(DRIVER), OLD_PRODUCT_BROWSER_CHANNEL="chrome")
     assert job.returncode == 0, job.stdout + job.stderr
 
     outcome = json.loads(store.read(f"{attempt_folder(FEATURE_ID, run_id, 1)}/manifest.json")[0])
