@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.2 (unreleased; branch engine/0.2.2, 24 December 2026)
+## 0.2.2 (24 December 2026)
 
 The job image is the engine's, built from the engine (owner, 24 December 2026: "apply fixes 1 & 2").
 
