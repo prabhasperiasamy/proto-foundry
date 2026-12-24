@@ -740,3 +740,63 @@ The cloud then builds the revise feature as any other (10.5): the starter starts
 ### 10.8 The next wave
 
 The previous land wrote the next wave's start pack (10.6, step 6). Read it, then approve it with `wave approve-start W<n+1>` (10.4). There is no new intake: the features are already in `features.yml`. Send a new intake folder (10.3) only for a new body of work.
+
+## 11. The coordinator pass (engine feature ENG-01)
+
+**What it is.** The gate watch in code. Cloud Scheduler starts the `sdd-pass` job every `pass_interval` (Terraform;
+15 minutes by default). One pass, under its own lock, reads the bucket and leaves three things behind:
+
+1. `reports/pending.json` and `reports/pending.md`: one row per thing that waits for a person, needs-action first,
+   with the feature, the gate or state, who it waits for (`owner`, `delegation`, `person`), since when, for how
+   long, and the one command that acts: the same command `status` prints. A pr gate's row lists the laptop steps
+   that remain (the pictures check, the decision; under wave approvals the wave's end approval). Rows the laptop's
+   snapshot gave are marked `(snapshot)`, with the snapshot's age.
+2. A `gate-overdue` event for every gate that has waited longer than `coordination.overdue_minutes` (30 by
+   default), once per pass while it is overdue. Your own gates are included and say `waits for the owner`, so a
+   wait you chose is visible, never alarming. A feature on hold (`sdd-cloud hold`) raises none.
+3. Outside wave approvals, one gate suite queued for a feature held at its pr gate whose head has none, as your
+   `gate-suite` command would. Under wave approvals the coordinator does this already (FR-87).
+
+It decides nothing: no lease moves, no decision is recorded, nothing is pushed, no secret is read. A pass that
+cannot read something (no base yet, a stale snapshot, one feature's bundle) writes what it could with a
+`warning` line, and exits 0; it never retries itself.
+
+**Reading the report.** `sdd-cloud status` shows it first:
+
+```
+pending (pass at 2026-12-24T04:00:00+00:00): 3 waiting, 1 overdue
+  F-103 gate plan OVERDUE: waits for the owner since 2026-12-24T03:03:30+00:00 (56m): sdd-cloud pull F-103
+  F-101 failed: waits for the person since ... : sdd-cloud lease break F-101
+```
+
+`status --json` carries the same report as `pending`, with `pass_age_seconds`. `watch` prints each
+`gate-overdue` event with its command. The markdown copy in the bucket reads the same without the tool.
+
+**When status says the pass is NOT running.** The newest report is older than two intervals. Check, in order:
+the Cloud Scheduler job `sdd-pass` is enabled and its last run succeeded; the Cloud Run job `sdd-pass` has
+recent executions (`gcloud run jobs executions list --job=sdd-pass --region=australia-southeast1
+--project=<project> --limit=5`); the newest execution's log. A pass that keeps failing is a fault to repair,
+never a reason to decide gates by hand faster: the rows still show.
+
+**Turning the incident off.** `coordination: {..., overdue_minutes: 0}` in `sdd-cloud.yaml` at the base, then
+`sdd-cloud sync-base`. The report still lists every waiting gate; only the events stop.
+
+**Who holds each gate watch duty now.** The first product's rule listed the duties a laptop session kept. After
+ENG-01:
+
+| Duty | Held by |
+|---|---|
+| Notice a gate waiting, within one interval | the pass (report) |
+| Raise an incident for a gate unseen past 30 minutes | the pass (`gate-overdue`) |
+| Start queued runs, the starter, retries | the dispatcher (as before) |
+| Draft and, under the delegation, approve spec, plan, tasks, convergence | the coordinator job (as before) |
+| Queue the pr gate's suite | the pass outside wave approvals; the coordinator under them |
+| The pictures check (Q13), the pr decision, the start, the constitution | the owner, on the laptop |
+| Pull a finished stage back, `land` | the owner's commands (`pull`, `land`), as before |
+| Tell the owner | `sdd-cloud status`, read by the owner or any session; no push notification (Q6) |
+
+A laptop session that coordinates is optional: when it runs, it reads `status` and keeps no list of its own.
+
+**Settings and sizes.** `pass_interval` and `pass_interval_minutes` (say the same thing), `pass_timeout`
+(10 minutes) in Terraform; `coordination.overdue_minutes` in `sdd-cloud.yaml`. The job runs at the
+dispatcher's size and identity and reads no secret (ENG1-NFR-01).

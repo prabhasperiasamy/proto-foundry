@@ -72,3 +72,19 @@ cd /Users/karansai/code/proto-foundry/proto-foundry && python3 governance/script
 cd /Users/karansai/code/proto-foundry/proto-foundry && git add library/A-foundation-instructions/A2-AGENTS.md library/J-agentic-harness/.specify/memory/constitution.md library/H-enforcement-configs/policy-as-code/.spectral.yaml library/H-enforcement-configs/policy-as-code/.gitleaks.toml .gitleaks.toml library/K-standards-and-semantics/governance/charter.md && git commit -m "library: product-neutral AGENTS and constitution templates, policy files and charter (synced from tools/sdd_init_templates)"
 ```
 After this, remove `.spectral.yaml`, `.gitleaks.toml` and `governance/charter.md` from `pending_owner_sync` in `tests/test_sdd_init.py`, so the residue test guards them too.
+
+## 5. The gate watch rule after ENG-01 (24 Dec 2026)
+
+ENG-01 moved the gate watch into the cloud's `sdd-pass` job. The neutral template says so; the library's `A2-AGENTS.md` is a protected name, so the owner copies it again (the same command as step 4):
+
+```bash
+cp /Users/karansai/code/proto-foundry/proto-foundry/tools/sdd_init_templates/library-A2-neutral.md /Users/karansai/code/proto-foundry/proto-foundry/library/A-foundation-instructions/A2-AGENTS.md
+```
+
+The first product's `AGENTS.md` keeps its own rule, "Coordinating features under a delegation (gate watch)", with the laptop alarm. This replaces that one bullet (and its sub-bullets) with the template's "The gate watch" bullet, and changes nothing else in the file:
+
+```bash
+python3 -c "import re,pathlib; t=pathlib.Path('/Users/karansai/code/proto-foundry/proto-foundry/tools/sdd_init_templates/library-A2-neutral.md').read_text(); rule=re.search(r'^- \*\*The gate watch \(the coordinator pass\):\*\*.*$', t, flags=re.M).group(0); p=pathlib.Path('/Users/karansai/code/stakeholder-management-rih/AGENTS.md'); s=p.read_text(); s2=re.sub(r'^- \*\*Coordinating features under a delegation \(gate watch\):\*\*.*?(?=^- Commits:)', rule+'\n', s, count=1, flags=re.M|re.S); assert s2!=s, 'rule not found'; p.write_text(s2); print('AGENTS.md: gate watch rule replaced')"
+```
+
+Then, in the first product, commit the one file on `chore/sdd-factory-setup` and run `sdd-cloud sync-base` so the cloud's base carries it. The pass itself needs the 0.3.0 image and apply (runbook section 11).

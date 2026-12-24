@@ -27,8 +27,8 @@ product's facts belong in it.
 | 5 | `sdd-cloud onboard`: the owner's cloud steps from the product's settings; `docs/onboarding.md` | done (6c21c6a) |
 | 6 | `docs/lessons.md`; this plan; `tools/sdd_amend_constitution.py` (the G1 record in the same commit) | this commit |
 | 7 | Engine CI draft under `pipeline/proposed/engine-ci.yml` (a person installs it: `.github/` is human-owned) | this branch |
-| 8 | The coordinator into the cloud: proposal and ADR, owner decides | this branch |
-| 9 | Full cloud suite, version 0.2.0, the owner's merge and tag | after review |
+| 8 | The coordinator into the cloud: proposal and ADR, owner decides | ADR-ENGINE-02 accepted 24 Dec 2026; feature ENG-01 built the same day on `engine/eng-01-coordinator-pass` (`docs/features/ENG-01-coordinator-pass/`); the 0.3.0 release, the image and apply, and one observed pass are the owner's |
+| 9 | Full cloud suite, version 0.2.0, the owner's merge and tag | done: v0.2.0, v0.2.1, v0.2.2 released 24 Dec 2026 |
 
 ## Residue decisions
 

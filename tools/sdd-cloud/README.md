@@ -60,12 +60,14 @@ The settings `auto_start` (automatic starts) and `retry` (bounded retries) are i
 
 | Command | What it does |
 |---|---|
-| `status` | Every feature in the cloud, what needs action first with its next command, the slots in use, and the starter's newest report. `--json` for the same data as JSON. |
-| `watch` | Prints each event as it arrives, with the next command. |
+| `status` | The coordinator pass's report first (what waits for a person, overdue gates marked; engine feature ENG-01, runbook 11), then every feature in the cloud, what needs action first with its next command, the slots in use, and the starter's newest report. `--json` for the same data as JSON. |
+| `watch` | Prints each event as it arrives, with the next command; a `gate-overdue` event with the command that acts. |
 | `peek F-NNN` | How far a running stage has got. |
 | `logs F-NNN` | The stage's log: Cloud Logging while it runs, the bucket after. `--follow` keeps reading. |
 | `draft F-NNN <gate>` | The coordinator's draft decision for a gate. |
 | `audit [F-NNN]` | The driver's and the jobs' audit events, merged by time. |
+
+The scheduled jobs: `sdd-dispatch` (the dispatcher), `sdd-nightly` (the full browser suite) and `sdd-pass` (the coordinator pass: the gate watch in code; runbook 11). None is a command here; Cloud Scheduler starts them.
 
 ### Code gates
 

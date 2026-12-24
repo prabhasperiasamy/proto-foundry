@@ -35,7 +35,8 @@ ENV_NAME_PATTERN = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 # Defaults from plan section 3 (PROPOSAL values the owner accepted under spec Q11).
 DEFAULT_TIMEOUTS = {"heavy": "24h", "light": "6h"}
 DEFAULT_SLOTS = {"total": 3, "heavy": 2}
-DEFAULT_COORDINATION = {"mode": "draft", "features_from": None, "wave_approvals": False}   # phase 7, FR-84
+DEFAULT_COORDINATION = {"mode": "draft", "features_from": None, "wave_approvals": False,   # phase 7, FR-84
+                        "overdue_minutes": 30}   # ENG-01, ENG1-FR-05: a gate waiting longer is an incident; 0 turns it off
 
 # Phase 6, SC-11: a repository sharing the bucket keeps its objects under repos/<bucket_prefix>/. The name is
 # one folder: lower-case letters, digits and hyphens, so it can never reach another repository's folder.
@@ -197,6 +198,10 @@ def read_coordination(settings) -> dict:
     if coordination["wave_approvals"] and coordination.get("mode") != "delegated":
         raise ConfigError("coordination.wave_approvals needs coordination.mode: delegated, because the cloud "
                           "decides a wave's gates itself.")
+    minutes = coordination["overdue_minutes"]
+    if isinstance(minutes, bool) or not isinstance(minutes, int) or minutes < 0:
+        raise ConfigError("coordination.overdue_minutes is a whole number of minutes, 0 or more (0 turns the "
+                          "gate-overdue incident off). The pass raises the incident for a gate waiting longer.")
     return coordination
 
 

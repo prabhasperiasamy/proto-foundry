@@ -84,6 +84,14 @@ def test_the_agents_file_names_the_product_and_nothing_of_the_first_product(prod
         assert word not in text, word
 
 
+def test_the_agents_file_hands_the_gate_watch_to_the_coordinator_pass(product):
+    # ENG-01, ENG1-FR-11: the pass holds the watch; a session reads status and keeps no list of its own.
+    text = (product / "AGENTS.md").read_text()
+    assert "The gate watch (the coordinator pass)" in text and "sdd-pass" in text and "gate-overdue" in text
+    assert "sdd-cloud status" in text and "keeps no list" in text
+    assert "re-arm" not in text and "recurring check" not in text   # the laptop alarm is gone from the rule
+
+
 def test_the_constitution_draft_has_the_delegated_approvals_article(product):
     text = (product / sdd_init.CONSTITUTION_DRAFT).read_text()
     assert sdd_init.ARTICLE_2_1_DELEGATED in text and sdd_init.ARTICLE_2_1_ORIGINAL not in text

@@ -17,7 +17,7 @@ from sdd_cloud.agent_context import COORDINATOR
 from sdd_cloud.backends.base import NotFound
 from sdd_cloud.dispatch import COORDINATE_JOB, STEP_JOBS, count_running, queue_entries
 from sdd_cloud.events import read_events
-from sdd_cloud.layout import (STARTER_REPORT_KEY, draft_key, draft_request_key, input_folder, progress_key,
+from sdd_cloud.layout import (PENDING_REPORT_KEY, STARTER_REPORT_KEY, draft_key, draft_request_key, input_folder, progress_key,
                               result_key)
 from sdd_cloud.coordinate import decide_command, draft_decision
 from sdd_cloud.lease import read_lease
@@ -52,9 +52,11 @@ def status_data(store, runner, slots: dict, now: dt.datetime | None = None, jobs
     rows.sort(key=lambda row: (row["rank"], row["queue_position"] or 0, row["feature"]))
     for row in rows:
         del row["rank"]   # only the order shows it
+    pending = read_json(store, PENDING_REPORT_KEY)   # ENG-01, ENG1-FR-08: the coordinator pass's report, if any
     data = {"features": rows, "slots": slots_in_use(runner, leases, slots, jobs), "nightly": latest_nightly(store),
             "auto_start": read_json(store, STARTER_REPORT_KEY), "waves": wave_records(store),   # phase 7, FR-83
-            "at": now.isoformat(timespec="seconds")}
+            "at": now.isoformat(timespec="seconds"), "pending": pending,
+            "pass_age_seconds": int((now - dt.datetime.fromisoformat(pending["at"])).total_seconds()) if pending else None}
     if vcpu and runner is not None:
         data["vcpu"] = vcpu_used(runner, vcpu, jobs)
     return data
@@ -153,7 +155,7 @@ def status_text(data: dict) -> str:
     """The same data as a table, needs-action first, then the slots. A failed nightly suite comes
     before everything (spec FR-44)."""
     nightly = data.get("nightly")
-    lines = []
+    lines = pending_lines(data.get("pending"), data.get("pass_age_seconds"))   # ENG-01: the pass's report first
     if nightly and not nightly["clean"]:
         lines.append(f"nightly FAILED on {nightly['commit'][:12]} (exit {nightly['exit_code']}, {nightly['finished_at']}). "
                      "Next: sdd-cloud pull --nightly, then read its log.txt in .sdd/coordinator/nightly/")
@@ -186,6 +188,31 @@ def status_text(data: dict) -> str:
     return "\n".join(lines)
 
 
+def pending_lines(pending: dict | None, age_seconds: int | None) -> list[str]:
+    """ENG1-FR-08: what the coordinator pass found, overdue gates first. With no report yet, nothing: the pass
+    has not run in this foundry. A report older than two intervals means the pass is not running."""
+    if not pending:
+        return []
+    lines = []
+    interval = pending.get("interval_minutes")
+    if interval and age_seconds is not None and age_seconds > 2 * interval * 60:
+        lines.append(f"the coordinator pass is NOT running: last pass at {pending['at']} ({age_seconds // 60} minutes "
+                     f"ago, expected every {interval} minutes). Check the Cloud Scheduler job sdd-pass and its Cloud Run job.")
+    overdue = set(pending.get("overdue") or [])
+    rows = sorted(pending.get("rows") or [], key=lambda row: row["feature"] not in overdue)
+    lines.append(f"pending (pass at {pending['at']}): {len(rows)} waiting, {len(overdue)} overdue"
+                 + (f", {len(pending['suites_queued'])} gate suite(s) queued" if pending.get("suites_queued") else ""))
+    for row in rows:
+        what = f"{row['kind']} {row['gate']}" if row.get("gate") else row["kind"]
+        marks = (" OVERDUE" if row["feature"] in overdue else "") + (" (on hold)" if row.get("on_hold") else "") \
+            + (" (snapshot)" if row.get("source") == "snapshot" else "")
+        lines.append(f"  {row['feature']} {what}{marks}: waits for the {row['waits_for']} since {row['since']} "
+                     f"({row['minutes']}m): {row['command']}")
+        lines += [f"      laptop: {step}" for step in row.get("laptop_steps") or []]
+    lines += [f"  warning: {warning}" for warning in pending.get("warnings") or []]
+    return lines
+
+
 def watch(store, out=print, sleep=time.sleep, polls: int | None = None) -> None:
     """Print each event written after `watch` started, with its next command (spec FR-43).
     Runs until stopped (Ctrl-C), or for `polls` reads."""
@@ -210,6 +237,8 @@ def event_line(event: dict) -> str:
                 f"run {details.get('next_run')} ({details.get('stage')}) queued")
     if event["kind"] == "retried":   # phase 6, FR-73
         said = f"{details.get('result_text')}; run {details.get('next_run')} ({details.get('stage')}) queued"
+    if event["kind"] == "gate-overdue":   # ENG-01, ENG1-FR-05
+        said = f"{details.get('gate')} has waited {details.get('minutes')} min for the {details.get('waits_for')}"
     what = f"{event['kind']} ({said})" if said else event["kind"]
     return f"{event['at']} {event['feature']} {what}. Next: {next_command(event)}"
 
@@ -238,6 +267,8 @@ def next_command(event: dict) -> str:
         return "none: the dispatcher starts it (sdd-cloud status)"
     if kind == "retry-limit":   # phase 6, FR-73: G04 leaves the next step to a person
         return f"sdd-cloud pull {feature}; a person decides the next step (G04)"
+    if kind == "gate-overdue":   # ENG-01, ENG1-FR-05: the pass copied the row's command into the event
+        return (event.get("details") or {}).get("command") or f"sdd-cloud status (the {feature} gate is overdue)"
     return f"sdd-cloud pull {feature}"   # a gate reached, done, failed, stopped or a merge conflict
 
 

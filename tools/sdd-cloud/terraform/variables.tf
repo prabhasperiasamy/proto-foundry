@@ -195,6 +195,38 @@ variable "nightly_schedule" {
   }
 }
 
+# The coordinator pass (engine feature ENG-01; ENG1-FR-01, ENG1-FR-10).
+
+variable "pass_interval" {
+  description = "How often Cloud Scheduler starts sdd-pass, the coordinator pass, as a cron schedule (UTC). PROPOSAL: every 15 minutes (spec ENG-01 Q1). pass_interval_minutes must say the same."
+  type        = string
+  default     = "*/15 * * * *"
+  validation {
+    condition     = can(regex("^\\S+ \\S+ \\S+ \\S+ \\S+$", var.pass_interval))
+    error_message = "pass_interval must be a cron schedule of five fields, for example */15 * * * *."
+  }
+}
+
+variable "pass_interval_minutes" {
+  description = "pass_interval in minutes, given to the pass so that status can say when the pass is not running (a report older than two intervals)."
+  type        = number
+  default     = 15
+  validation {
+    condition     = var.pass_interval_minutes >= 1 && floor(var.pass_interval_minutes) == var.pass_interval_minutes
+    error_message = "pass_interval_minutes must be a whole number of minutes, 1 or more."
+  }
+}
+
+variable "pass_timeout" {
+  description = "Longest run of one coordinator pass, in seconds with an s. PROPOSAL: 10 minutes; a pass with nothing waiting ends in under a minute (ENG1-NFR-02)."
+  type        = string
+  default     = "600s"
+  validation {
+    condition     = can(regex("^[0-9]+s$", var.pass_timeout))
+    error_message = "pass_timeout must be a number of seconds followed by s, for example 600s."
+  }
+}
+
 variable "nightly_timezone" {
   description = "The time zone of nightly_schedule (spec Q12)."
   type        = string

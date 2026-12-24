@@ -62,7 +62,7 @@ resource "google_service_account" "gate_suite" {
 resource "google_service_account" "scheduler" {
   account_id   = "sdd-scheduler"
   display_name = "sdd-cloud scheduler"
-  description  = "Cloud Scheduler's identity. May start sdd-dispatch and sdd-nightly only."
+  description  = "Cloud Scheduler's identity. May start sdd-dispatch, sdd-nightly and sdd-pass only."
 
   depends_on = [google_project_service.api]
 }
@@ -113,7 +113,7 @@ resource "google_cloud_run_v2_job_iam_member" "dispatch_launches_step" {
   member   = google_service_account.dispatch.member
 }
 
-# Cloud Scheduler may start the dispatcher and the nightly suite and no other job.
+# Cloud Scheduler may start the dispatcher, the nightly suite and the coordinator pass, and no other job.
 resource "google_cloud_run_v2_job_iam_member" "scheduler_launches_dispatch" {
   count    = length(google_cloud_run_v2_job.dispatch)
   name     = google_cloud_run_v2_job.dispatch[0].name
@@ -126,6 +126,15 @@ resource "google_cloud_run_v2_job_iam_member" "scheduler_launches_nightly" {
   count    = length(google_cloud_run_v2_job.nightly)
   name     = google_cloud_run_v2_job.nightly[0].name
   location = google_cloud_run_v2_job.nightly[0].location
+  role     = google_project_iam_custom_role.job_launcher.id
+  member   = google_service_account.scheduler.member
+}
+
+# Engine feature ENG-01: Cloud Scheduler may start the coordinator pass too (ENG1-FR-10).
+resource "google_cloud_run_v2_job_iam_member" "scheduler_launches_pass" {
+  count    = length(google_cloud_run_v2_job.pass)
+  name     = google_cloud_run_v2_job.pass[0].name
+  location = google_cloud_run_v2_job.pass[0].location
   role     = google_project_iam_custom_role.job_launcher.id
   member   = google_service_account.scheduler.member
 }

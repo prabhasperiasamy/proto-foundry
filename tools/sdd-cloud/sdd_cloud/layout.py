@@ -87,6 +87,11 @@ BASE_LATEST_KEY = "base/latest.json"
 # Phase 6, FR-70 (ADR-SDDC-17): the laptop's driver state, and which snapshot is the newest.
 STATE_LATEST_KEY = "state/latest.json"
 # Phase 6, SC-14: one starter at a time; FR-72: what its newest pass started, and why not the rest.
+# ENG-01 (the coordinator pass): the report of what waits for a person, replaced each pass (ENG1-FR-04), and
+# the lock one pass holds (ENG1-FR-01).
+PENDING_REPORT_KEY = "reports/pending.json"
+PENDING_REPORT_MARKDOWN_KEY = "reports/pending.md"
+PASS_LOCK_KEY = "locks/pass.json"
 STARTER_LOCK_KEY = "starter/lock.json"
 STARTER_REPORT_KEY = "starter/latest.json"
 
