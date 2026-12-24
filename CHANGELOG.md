@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.0 (unreleased; branch engine/independent-of-srih, 24 December 2026)
+
+The engine knows no product (`docs/independence.md`; owner, 24 December 2026: "apply these changes carefully").
+
+- The sample product Fieldnotes replaces the first product's settings at the root: `sdd-cloud.yaml` (base
+  branch `main`, `SAMPLE_BROWSER_CHANNEL`, neutral merge-step series), `features.yml` born two-gate
+  (`gate_policy` start and pr in every tier, `governed_gates: policy`). The cloud tests read the sample.
+- `sdd-engine init`: a new product in one command. Writes the cloud settings from the sample, the two-gate
+  backlog, the code owners file, installs the engine with its lock, places the library's installed documents,
+  Spec Kit's generated files and state (now manifest `product` files, 46), the hooks' shared protected-paths
+  module, the starter folders and seeds, then `AGENTS.md` with the product's name, the constitution draft
+  with Article 2.1 as the two-gate mode needs it and the delegation record the gate policy approves under.
+  Never overwrites; refuses a product that has the engine. Neutral templates under `tools/sdd_init_templates/`;
+  the library's own copies of the four protected names are the owner's `cp` (`docs/owner-steps.md`, step 4).
+  `tests/test_sdd_init.py` (20) proves lock check, driver, hook tests and the absence of first-product text
+  against a product written from this checkout.
+- `sdd-cloud onboard`: the owner's cloud onboarding steps from the product's settings, for a foundry that
+  exists (the product joins it under its `bucket_prefix`) or for none; `docs/onboarding.md`.
+- `tools/sdd_amend_constitution.py`: after a constitution change outside the constitution gate, the G1
+  record the driver would write, and the one commit that carries both (lesson 1).
+- `docs/lessons.md`: twelve lessons from the first product and the controls they became.
+- `pipeline/proposed/engine-ci.yml`: the engine's own checks, for a person to install.
+- `docs/proposals/coordinator-in-the-cloud.md` and ADR-ENGINE-02 (proposed): the coordinator's scheduled
+  duties as a scheduled cloud job; the owner decides.
+- Still the first product's: the library's domain packs (skills, agents, instructions, standards, semantics,
+  regulatory, presets), the cloud module's history under `tools/sdd-cloud/docs/`, the Australian-region
+  check in `sdd_cloud/config.py`. Each is a named decision in `docs/independence.md`.
+
 ## 0.1.2
 
 - The two-gate mode, ADR-ENGINE-01 (owner, 23 December 2026: a person decides "when a feature starts through the SDD stages and one after the merge happens for the PR stage"; "Build it"). A `start` gate joins the driver's gates: a tier that lists it in `gate_policy` makes the feature `awaiting start` before its first run, until `sdd approve <id> start`; `sdd review` shows the brief from `features.yml`; it is decided on the laptop, never a workflow step, so no agent or cloud job runs for a feature nobody approved. `defaults.governed_gates` is `all` (the default: every gate a person's in a governed repository, as before) or `policy` (the tier's list decides; a clean gate is approved in the name of the delegation record's delegate, which also writes the library record, and waits for a person when no valid delegation exists). Constitution and pr stay always a person's; `spec` is now the policy's like plan and tasks (the sample backlog keeps it in every tier). The cloud never decides the start gate. Held by `tests/test_driver_gates.py` (13 tests, failing first). The first product keeps `governed_gates: all` until its constitution is amended.

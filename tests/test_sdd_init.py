@@ -38,6 +38,18 @@ def product(tmp_path_factory) -> Path:
 
 # --- what init writes -------------------------------------------------------------------------------------------
 
+def test_the_products_own_copy_of_the_installer_runs_without_init(product):
+    """A product gets tools/sdd_engine.py but not sdd_init.py: its copy must still check, diff and upgrade."""
+    assert not (product / "tools" / "sdd_init.py").exists()
+    result = subprocess.run([sys.executable, "tools/sdd_engine.py", "check", "--from", str(REPO), "--in", "."],
+                            cwd=product, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "ok" in result.stdout
+    helptext = subprocess.run([sys.executable, "tools/sdd_engine.py", "--help"], cwd=product,
+                              capture_output=True, text=True).stdout
+    assert "init" not in helptext.split("{")[1].split("}")[0]
+
+
 def test_the_lock_check_accepts_the_new_product(product):
     report = sdd_engine.check(product)
     assert report.ok and report.changed == [] and report.missing == []

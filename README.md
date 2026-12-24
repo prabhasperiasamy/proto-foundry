@@ -7,7 +7,7 @@ One repository for everything that builds a product by spec-driven development w
 | The driver | `tools/sdd.py`, `tools/sdd_governed.py`, `tools/agent_stage.py`, `tools/sdd_seed_record.py`, `workflows/`, `prompts/` | Runs a backlog of features through Spec Kit's workflow engine, stage by stage, stopping at each human gate. Waves, foundation features, replanning. `docs/driver.md` explains it. |
 | The cloud module | `tools/sdd-cloud/` | Runs the driver's stages as Google Cloud Run jobs in Australia; leases, the bucket as the state of record, the dispatcher, gate suites, the merge train, the coordinator, wave approvals, the intake. Its spec, plan, tasks, ADRs and runbook are in `tools/sdd-cloud/docs/`. |
 | The governed SDD library | `library/` | The prompt inventory and guardrail set a product repository is installed from: instructions, stage agents, the Spec Kit preset, review prompts, gate templates, enforcement configs, standards. `library/README.md`. |
-| The installer | `tools/sdd_engine.py` (`install`, `check`, `diff`, `upgrade`); `engine-manifest.yaml`; `tests/test_sdd_engine.py` | Puts the engine into a product repository at a pinned version, in place, and records every file's hash in the product's `.sdd-engine.lock`; keeps it there across upgrades. Section "Installing into a product". The older `tools/setup_product_repo.py` and `library/tools/install_into_repo.py` set a new product up from scratch (Spec Kit, the library, the baseline manifest). |
+| The installer | `tools/sdd_engine.py` (`install`, `check`, `diff`, `upgrade`); `engine-manifest.yaml`; `tests/test_sdd_engine.py` | Puts the engine into a product repository at a pinned version, in place, and records every file's hash in the product's `.sdd-engine.lock`; keeps it there across upgrades. Section "Installing into a product". `init` (`tools/sdd_init.py`) sets a new product up from scratch, section "Starting a new product"; `library/tools/install_into_repo.py` remains the library's own installer for its tests. |
 | The engine's own rules | `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.github/`, `governance/` | The engine is governed by its own library, installed into itself. |
 
 **Status: released and installed.** The first product cut over to the engine on 22 December 2026 and runs v0.1.2 from this repository (its lock file records every engine file's hash); its cloud runs record the engine version they ran with. The files were first assembled from the repositories named in `docs/sources.md` by `git archive`, so nothing untracked (no Terraform variables, no state, no secrets) came with them.
@@ -118,10 +118,10 @@ The driver's end-to-end tests (`tests/e2e.sh`, `tests/e2e-wave.sh`, `tests/e2e-g
 | 3 | The installer with its tests (`sdd-engine install`, `upgrade`, `check`, `diff`) | agent | done 22 Dec 2026: `tools/sdd_engine.py`, 18 tests |
 | 4 | Two cloud-module changes: the browser key replacing the product's variable name; the engine version in the outcome and the lock refusal in `run` | agent | done 22 Dec 2026: `browser_channel_env`; `sdd_cloud/engine_lock.py`; 12 tests |
 | 5 | History: the engine's commits from the source repositories' history | owner (`git filter-repo` is a history rewrite; a person runs it) | not started; this 0.1.0 is a flat copy |
-| 6 | Tag `v1.0.0` | owner | after 3 and 4 |
-| 7 | SRIH's cutover at a quiet point: install from the tag, commit the lock, `sync-base`, `image build` | owner | not started |
-| 8 | The T174 sample repository installs from the tag | owner, kit by the agent | not started |
-| 9 | The CI check from `pipeline/proposed/` | owner | not started |
+| 6 | Tag the engine | owner | v0.1.0 (22 Dec), v0.1.1, v0.1.2 (23 Dec 2026) |
+| 7 | The first product's cutover: install from the tag, commit the lock, `sync-base`, `image build` | owner | done 22 to 24 Dec 2026: on v0.1.2, cloud runs record the engine line |
+| 8 | A new product from the engine alone: `sdd-engine init`, then `sdd-cloud onboard` | agent, then the owner's proof run | init and onboard done 24 Dec 2026 (`docs/independence.md`); the proof run is the owner's |
+| 9 | The CI check from `pipeline/proposed/engine-ci.yml` | owner | draft written 24 Dec 2026; not yet run on GitHub |
 
 ## Licence
 

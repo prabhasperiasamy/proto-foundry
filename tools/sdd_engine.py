@@ -343,7 +343,10 @@ def init_module():
     """tools/sdd_init.py, next to this file: the init command lives there so that a product's copy of this
     installer (which has no init to run) stays small. Imported by path, so `uv run tools/sdd_engine.py`
     finds it from any working folder."""
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    here = Path(__file__).resolve().parent
+    if not (here / "sdd_init.py").is_file():
+        return None   # a product's installed copy: install, check, diff and upgrade only
+    sys.path.insert(0, str(here))
     import sdd_init
     return sdd_init
 
@@ -365,8 +368,9 @@ def main(argv=None) -> int:
     p.add_argument("--in", dest="product", default=".")
     p.add_argument("--even-while-held", action="store_true", help="upgrade although the cloud holds a feature")
     sdd_init = init_module()
-    sdd_init.add_arguments(commands.add_parser("init", help="a new product from the engine: its settings, the "
-                                                            "engine, the library documents, the delegation record"))
+    if sdd_init:
+        sdd_init.add_arguments(commands.add_parser("init", help="a new product from the engine: its settings, the "
+                                                                "engine, the library documents, the delegation record"))
     args = parser.parse_args(argv)
     try:
         if args.command == "init":
@@ -381,7 +385,7 @@ def main(argv=None) -> int:
             report = diff(args.engine, args.product)
         else:
             report = upgrade(args.engine, args.product, even_while_held=args.even_while_held)
-    except (EngineRefusal, ManifestError, sdd_init.InitRefusal) as refusal:
+    except (EngineRefusal, ManifestError) + ((sdd_init.InitRefusal,) if sdd_init else ()) as refusal:
         print(f"sdd-engine: {refusal}", file=sys.stderr)
         return 2
     print(report.text())
