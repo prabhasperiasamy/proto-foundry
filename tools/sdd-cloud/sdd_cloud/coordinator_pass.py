@@ -36,7 +36,7 @@ from sdd_cloud.delegated import repository_config
 from sdd_cloud.events import publish
 from sdd_cloud.gate_suite import suite_for_head
 from sdd_cloud.gitops import run_git
-from sdd_cloud.layout import BASE_LATEST_KEY, STATE_LATEST_KEY, dispatch_settings_key, feature_branch
+from sdd_cloud.layout import BASE_LATEST_KEY, PASS_LOCK_KEY, STATE_LATEST_KEY, dispatch_settings_key, feature_branch
 from sdd_cloud.lease import read_lease
 from sdd_cloud.monitoring import all_leases, status_data
 from sdd_cloud.nightly import restore_base
@@ -46,7 +46,6 @@ from sdd_cloud.repositories import registered_repositories, repository_store
 from sdd_cloud.state_of_record import unpack_driver_state
 from sdd_cloud.waves import queue_suite
 
-PASS_LOCK_KEY = "locks/pass.json"
 PASS_LOCK_SECONDS = 540   # under the job's 10-minute timeout (Terraform pass_timeout), so a dead pass is taken over
 NO_BASE = "no base in the bucket yet: sdd-cloud sync-base, or any run, uploads it; the defaults apply"
 

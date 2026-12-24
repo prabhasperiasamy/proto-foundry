@@ -21,11 +21,12 @@ import datetime as dt
 
 from sdd_cloud.delegated import CLOUD_GATES, WAVE_GATES
 from sdd_cloud.events import read_events
+from sdd_cloud.layout import PENDING_REPORT_KEY, PENDING_REPORT_MARKDOWN_KEY
 from sdd_cloud.lease import read_lease
 from sdd_cloud.lease_commands import on_hold
 
-REPORT_JSON_KEY = "reports/pending.json"
-REPORT_MARKDOWN_KEY = "reports/pending.md"
+REPORT_JSON_KEY = PENDING_REPORT_KEY
+REPORT_MARKDOWN_KEY = PENDING_REPORT_MARKDOWN_KEY
 OVERDUE_EVENT = "gate-overdue"
 DEFAULT_OVERDUE_MINUTES = 30   # the first product's gate watch rule: a gate unseen for 30 minutes is an incident
 
