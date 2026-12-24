@@ -131,7 +131,7 @@ def test_nothing_in_the_new_product_names_the_first_product(product):
                     "governance/standards/", "governance/semantics/", "governance/regulatory/",
                     "governance/agentic/", "governance/evals/", "governance/templates/", "governance/gates/",
                     ".specify/presets/")
-    pending_owner_sync = {".spectral.yaml", ".gitleaks.toml", "governance/charter.md"}
+    pending_owner_sync = set()
     unexplained = [h for h in hits if not h.startswith(domain_packs) and h not in pending_owner_sync]
     assert unexplained == [], unexplained
 

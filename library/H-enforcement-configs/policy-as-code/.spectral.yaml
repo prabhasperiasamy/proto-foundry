@@ -1,12 +1,13 @@
 # Spectral ruleset for API contracts. Enforces api-contract-standard rules API-05 to API-09.
 # API-04 (naming) has no rule here yet; reviewers check it.
-# STATUS: run locally on sample inputs on 30 Nov 2026 (see README.md in the library folder).
+# Product-neutral copy for library/H-enforcement-configs/policy-as-code/.spectral.yaml (the rule names
+# carried the first product's prefix); the owner syncs it (docs/owner-steps.md).
 extends: ["spectral:oas"]
 
 rules:
   # API-09: every field carries its data class, so a connector can filter by class.
   # "Field" means a property that holds a value: a string, number, boolean or integer, at any depth.
-  srih-property-has-data-class:
+  api-property-has-data-class:
     description: "Every schema field must carry x-data-class (API-09)."
     severity: error
     given: "$..properties[?(@ && (@.type == 'string' || @.type == 'number' || @.type == 'integer' || @.type == 'boolean'))]"
@@ -19,14 +20,14 @@ rules:
           values: [public, general, general-personal, opinion, sensitive, restricted, security]
 
   # API-06: every error response has a body, and the body uses the problem-details format.
-  srih-errors-have-a-body:
+  api-errors-have-a-body:
     description: "Error responses must describe their body (API-06)."
     severity: error
     given: "$.paths[*][*].responses[?(@property >= '400' && @property < '600')]"
     then:
       field: content
       function: defined
-  srih-errors-use-problem-details:
+  api-errors-use-problem-details:
     description: "Error responses must offer application/problem+json (API-06)."
     severity: error
     given: "$.paths[*][*].responses[?(@property >= '400' && @property < '600')].content"
@@ -35,7 +36,7 @@ rules:
       function: defined
 
   # API-05: every operation says how it is secured. An empty list means "no security" and is not allowed.
-  srih-operation-declares-security:
+  api-operation-declares-security:
     description: "Every operation must declare a security requirement (API-05)."
     severity: error
     given: "$.paths[*][get,put,post,patch,delete]"
@@ -46,7 +47,7 @@ rules:
         schema: {type: array, minItems: 1}
 
   # API-07: a list operation states a maximum page size.
-  srih-page-size-has-maximum:
+  api-page-size-has-maximum:
     description: "A pageSize parameter must set a maximum (API-07)."
     severity: warn
     given: "$..parameters[?(@.name == 'pageSize')].schema"
@@ -55,7 +56,7 @@ rules:
       function: defined
 
   # API-08: write operations accept an idempotency key.
-  srih-writes-accept-idempotency-key:
+  api-writes-accept-idempotency-key:
     description: "POST operations should accept an Idempotency-Key header (API-08)."
     severity: warn
     given: "$.paths[*].post"

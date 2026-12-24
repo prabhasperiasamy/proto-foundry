@@ -5,7 +5,7 @@
 Name who owns each governance asset, who approves each kind of decision, and how the rules change.
 
 ## Scope
-The Stakeholder Relationship Intelligence Hub (SRIH) product: frontend, backend services, connectors, Microsoft 365 and Power Platform components, data stores, reporting, SaaS integrations, and the agents that help build them.
+The product this repository builds: its applications, services, connectors, data stores, reporting, integrations, and the agents that help build them.
 
 ## Decision rights
 

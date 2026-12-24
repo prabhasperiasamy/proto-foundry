@@ -1,23 +1,44 @@
 # Gitleaks configuration. Enforces security-standard rule SC-13 (no secrets in the repository)
 # and synthetic-data rule SYN-SAF-06 (no real mail domain in test data).
-# STATUS: run locally on sample inputs on 30 Nov 2026 (see README.md in the library folder).
-title = "SRIH secret and test-data rules"
+# Product-neutral copy for library/H-enforcement-configs/policy-as-code/.gitleaks.toml and the engine
+# root's .gitleaks.toml; the owner syncs them (docs/owner-steps.md). A product fills in its own real
+# domains and adds allowlists for its own generated data, each with the decision that allowed it.
+title = "Secret and test-data rules"
 
 # Keep all of Gitleaks' built-in secret rules, and add ours below.
 [extend]
 useDefault = true
 
-# Test data must use the two simulation domains only. A real government or client mail
-# domain in a fixture means real contact details may have been copied in.
+# Test data must use simulation domains only. A real client or government mail domain in a fixture
+# means real contact details may have been copied in. Replace the placeholder with the product's real
+# domains, escaped, separated by |; until then the rule matches nothing.
 [[rules]]
-id = "srih-real-mail-domain-in-test-data"
-description = "Real government or client mail domain in test data (SYN-SAF-06)"
-regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*(gov\.au|evoenergy\.com\.au|actewagl\.com\.au)'''
+id = "real-mail-domain-in-test-data"
+description = "Real client or government mail domain in test data (SYN-SAF-06)"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]*(REPLACE-WITH-THE-PRODUCTS-REAL-DOMAINS\.invalid)'''
 path = '''(^|/)(data|mocks|fixtures|tests|test|__tests__|e2e|seed|seeds|scenarios)/'''
 tags = ["synthetic-data"]
 
-# The governance documents and specifications name these organisations on purpose, so this one
+# The governance documents and specifications name real organisations on purpose, so this one
 # rule skips them. The built-in secret rules still scan every folder.
 [[rules.allowlists]]
 description = "Governance documents and specifications name real organisations on purpose"
 paths = ['''^governance/''', '''^specs/''', '''^docs/''']
+
+# Synthetic data often holds ids that are exactly one UUID. Only the generic rule skips them, and only
+# when the whole value it flags is one UUID: a value with anything before or after the UUID still
+# counts, and every other rule still scans it.
+[[allowlists]]
+description = "A value that is exactly one UUID is a synthetic id, not a secret"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$''']
+
+# The engine's library manifest lists each library file with its SHA-256, and some of those 64-hex-character
+# values trip the generic rule. Only that rule, only that file, and only when the whole value is one digest.
+[[allowlists]]
+description = "A library file hash in library/MANIFEST.json is not a secret"
+targetRules = ["generic-api-key"]
+paths = ['''^library/MANIFEST\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']
