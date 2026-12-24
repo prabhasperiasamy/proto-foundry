@@ -1,0 +1,78 @@
+# The engine's own checks, on every pull request and every push to master.
+#
+# STATUS: a draft under pipeline/proposed/ because .github/ is human-owned (AGENTS.md). A person installs
+# it as .github/workflows/engine-ci.yml, runs it once on a throwaway branch, then makes "engine-ci" a
+# required check on master. The workflow itself has not run on GitHub. The test and lint commands are
+# the ones docs/owner-steps.md and the README name; the engine job's were run locally on 24 December 2026
+# on the engine/independent-of-srih branch, the cloud job's suite is run before each release (CHANGELOG).
+# Actions are pinned to a commit, as the library's harness-quality.yml pins them; update the hash and
+# the version comment together.
+name: engine-ci
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+    tags: ["v*"]
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Installer, init, driver gates, amend tool
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0            # the installer reads git ls-files and the lock records the commit
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - run: pip install pytest pyyaml pyflakes
+      - name: The manifest names only files the engine has, and the lock check passes on a fresh install
+        run: pytest tests/test_sdd_engine.py -q -p no:cacheprovider
+      - name: A new product from init passes the lock check, the driver and the hooks' own tests
+        run: pytest tests/test_sdd_init.py tests/test_amend_constitution.py -q -p no:cacheprovider
+      - name: The driver's gates (two-gate mode, ADR-ENGINE-01)
+        run: pytest tests/test_driver_gates.py -q -p no:cacheprovider
+      - name: Lint; the driver files are advisory because their known notes need the owner to OK a driver change
+        run: |
+          pyflakes tools/sdd_engine.py tools/sdd_init.py tools/sdd_amend_constitution.py
+          pyflakes tools/sdd.py tools/sdd_governed.py || true
+      - name: The guardrail hooks block what they should
+        run: python3 governance/scripts/test_hooks.py
+      - name: The version matches the tag (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "v$(cat VERSION)" = "${GITHUB_REF_NAME}"
+
+  cloud:
+    name: The cloud module, with no cloud (folder store, fake runner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - run: pip install pytest pyyaml google-cloud-storage==3.17.3 google-cloud-run==0.16.3
+      - name: The whole cloud suite against the sample product
+        working-directory: tools/sdd-cloud
+        # test_gcp_contract.py skips its real-bucket case by itself while SDD_CLOUD_TEST_BUCKET is unset.
+        run: pytest tests -q -p no:cacheprovider
+
+  secrets:
+    name: No secrets, no real mail domains in test data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks
+        uses: docker://zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f # v8.30.1
+        with:
+          args: detect --source . --config .gitleaks.toml --redact
