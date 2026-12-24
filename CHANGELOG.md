@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased; branch engine/independent-of-srih, 24 December 2026)
+## 0.2.0 (24 December 2026)
 
 The engine knows no product (`docs/independence.md`; owner, 24 December 2026: "apply these changes carefully").
 
