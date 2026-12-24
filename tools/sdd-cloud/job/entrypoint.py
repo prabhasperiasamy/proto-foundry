@@ -39,6 +39,7 @@ from sdd_cloud.claude_settings import (RepositorySettingsIgnored, check_reposito
                                        trust_repository)
 from sdd_cloud.config import DEFAULT_SLOTS                                         # noqa: E402
 from sdd_cloud.coordinate import draft_to_decide, write_draft                      # noqa: E402
+from sdd_cloud.coordinator_pass import run_every_pass                              # noqa: E402
 from sdd_cloud.credentials import keep_only, mode_in                               # noqa: E402
 from sdd_cloud.delegated import decide_in_cloud, hold_feature, use_owner_calendar  # noqa: E402
 from sdd_cloud.dispatch import dispatch                                            # noqa: E402
@@ -107,8 +108,9 @@ def main() -> int:
     queued runs, `nightly` runs the nightly suite on the newest base (plan section 12), `coordinate`
     drafts a gate decision, `gate-suite` runs one task's part of a feature's gate suite (FR-59),
     `start` starts what is ready while `auto_start` is on (phase 6, FR-71), `requeue` checks a
-    retry while `retry` is on (phase 6, FR-73), and `push` copies a wave's branch to GitHub after a
-    wave merge (phase 7, FR-89)."""
+    retry while `retry` is on (phase 6, FR-73), `push` copies a wave's branch to GitHub after a
+    wave merge (phase 7, FR-89), and `pass` is the coordinator pass: the gate watch on a schedule
+    (engine feature ENG-01, ENG1-FR-01)."""
     # Each line reaches Cloud Logging when it is printed. Python otherwise holds a job's output back
     # until the process ends, because it is not a terminal (T036: F-021's implement showed nothing).
     sys.stdout.reconfigure(line_buffering=True)
@@ -128,6 +130,8 @@ def main() -> int:
         return requeue_job()
     if kind == "push":
         return push_job()
+    if kind == "pass":
+        return pass_job()
     return step_job()
 
 
@@ -210,6 +214,18 @@ def nightly_job() -> int:
     and exits 0; only a fault of the job itself exits 1, for Cloud Run's one retry."""
     work = Path(os.environ.get("SDD_CLOUD_WORK", "/work"))
     print(f"sdd-cloud nightly: {run_nightly(open_store(), work, dict(os.environ), os.environ.get('CLOUD_RUN_EXECUTION', 'local'))}")
+    return 0
+
+
+def pass_job() -> int:
+    """The `sdd-pass` job, which Cloud Scheduler starts every pass_interval (ENG-01, ENG1-FR-01): the
+    bucket's own keys, then each registered repository (ENG1-NFR-03). Without Cloud Run here (a folder
+    store) the slots are counted from the leases, as `status` does. Always exit 0: a pass never retries
+    itself (ENG1-FR-09)."""
+    runner = open_runner(os.environ["SDD_CLOUD_REGION"]) if os.environ.get("SDD_CLOUD_REGION") else None
+    interval = os.environ.get("SDD_PASS_INTERVAL_MINUTES")
+    run_every_pass(open_store(), runner, Path(os.environ.get("SDD_CLOUD_WORK", "/work")),
+                   interval_minutes=int(interval) if interval else None)
     return 0
 
 
