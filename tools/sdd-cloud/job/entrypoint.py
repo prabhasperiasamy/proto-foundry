@@ -220,12 +220,14 @@ def nightly_job() -> int:
 def pass_job() -> int:
     """The `sdd-pass` job, which Cloud Scheduler starts every pass_interval (ENG-01, ENG1-FR-01): the
     bucket's own keys, then each registered repository (ENG1-NFR-03). Without Cloud Run here (a folder
-    store) the slots are counted from the leases, as `status` does. Always exit 0: a pass never retries
-    itself (ENG1-FR-09)."""
+    store) the slots are counted from the leases, as `status` does. Exit 0 whatever it found: a pass never
+    retries itself (ENG1-FR-09); Cloud Run's one retry is for a pass that died, and it runs under the same
+    execution name, so it takes over the dead attempt's lock (0.3.1)."""
     runner = open_runner(os.environ["SDD_CLOUD_REGION"]) if os.environ.get("SDD_CLOUD_REGION") else None
     interval = os.environ.get("SDD_PASS_INTERVAL_MINUTES")
     run_every_pass(open_store(), runner, Path(os.environ.get("SDD_CLOUD_WORK", "/work")),
-                   interval_minutes=int(interval) if interval else None)
+                   interval_minutes=int(interval) if interval else None,
+                   execution=os.environ.get("CLOUD_RUN_EXECUTION", "local"))
     return 0
 
 

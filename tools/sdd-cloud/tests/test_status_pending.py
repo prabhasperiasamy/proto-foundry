@@ -11,7 +11,7 @@ from test_monitoring import NOW, SLOTS, busy_bucket
 
 from sdd_cloud.coordinator_pass import run_pass
 from sdd_cloud.events import publish
-from sdd_cloud.layout import PENDING_REPORT_KEY
+from sdd_cloud.layout import PASS_STARTED_KEY, PENDING_REPORT_KEY
 from sdd_cloud.monitoring import event_line, next_command, status_data, status_text
 
 
@@ -76,3 +76,49 @@ def test_eng1_fr08_watch_prints_a_gate_overdue_event_with_its_command(tmp_path):
 
     assert next_command(event) == "sdd-cloud pull F-103"
     assert "gate-overdue" in event_line(event) and "plan" in event_line(event) and "56" in event_line(event)
+
+
+# The fault of 25 Dec 2026 (0.3.1): every pass was killed before it wrote a report, and status said nothing ----------
+
+def started_mark(at, execution="sdd-pass-jzx45"):
+    return json.dumps({"at": at.isoformat(timespec="seconds"), "execution": execution, "interval_minutes": 15,
+                       "until": (at + dt.timedelta(seconds=540)).isoformat(timespec="seconds")}).encode()
+
+
+def test_fault_25dec_status_says_when_a_pass_started_and_wrote_no_report_by_the_time_its_lock_ran_out(tmp_path):
+    store = busy_bucket(tmp_path)
+    store.put_bytes(PASS_STARTED_KEY, started_mark(NOW))
+
+    data = status_data(store, FakeJobRunner(), SLOTS, now=NOW + dt.timedelta(minutes=40))
+    first = status_text(data).splitlines()[0]
+
+    assert data["pending"] is None and data["pass_started"]["execution"] == "sdd-pass-jzx45"
+    assert first.startswith("the coordinator pass started at ") and "sdd-pass-jzx45" in first
+    assert "wrote no report" in first and "stopped before its end" in first and "40 minutes ago" in first
+
+
+def test_fault_25dec_a_pass_that_started_moments_ago_with_no_report_ever_is_said_to_be_running(tmp_path):
+    store = busy_bucket(tmp_path)
+    store.put_bytes(PASS_STARTED_KEY, started_mark(NOW))
+
+    first = status_text(status_data(store, FakeJobRunner(), SLOTS, now=NOW + dt.timedelta(minutes=2))).splitlines()[0]
+
+    assert first.startswith("a coordinator pass started at ") and "no report yet" in first
+
+
+def test_fault_25dec_a_start_newer_than_the_report_but_within_its_lock_is_a_pass_at_work_and_not_shown(tmp_path):
+    store = passed(tmp_path)
+    store.put_bytes(PASS_STARTED_KEY, started_mark(NOW + dt.timedelta(minutes=15), "sdd-pass-next"))
+
+    text = status_text(status_data(store, FakeJobRunner(), SLOTS, now=NOW + dt.timedelta(minutes=16)))
+
+    assert "sdd-pass-next" not in text and text.splitlines()[0].startswith("pending (pass at ")
+
+
+def test_fault_25dec_a_start_newer_than_the_report_and_past_its_lock_is_the_fault_even_with_an_older_report(tmp_path):
+    store = passed(tmp_path)
+    store.put_bytes(PASS_STARTED_KEY, started_mark(NOW + dt.timedelta(minutes=15), "sdd-pass-next"))
+
+    first = status_text(status_data(store, FakeJobRunner(), SLOTS, now=NOW + dt.timedelta(minutes=30))).splitlines()[0]
+
+    assert first.startswith("the coordinator pass started at ") and "sdd-pass-next" in first and "wrote no report" in first

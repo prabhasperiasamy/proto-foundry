@@ -92,6 +92,11 @@ STATE_LATEST_KEY = "state/latest.json"
 PENDING_REPORT_KEY = "reports/pending.json"
 PENDING_REPORT_MARKDOWN_KEY = "reports/pending.md"
 PASS_LOCK_KEY = "locks/pass.json"
+# 0.3.1: what a pass writes first, before it reads anything heavy. A pass killed outright (out of memory on
+# 25 Dec 2026) runs no code at its end, so this mark is what status can read about it.
+PASS_STARTED_KEY = "reports/pass-started.json"
+# 0.3.1: the same for the nightly job; under nightly/ but not a result (nightly_results reads result.json only).
+NIGHTLY_STARTED_KEY = "nightly/started.json"
 STARTER_LOCK_KEY = "starter/lock.json"
 STARTER_REPORT_KEY = "starter/latest.json"
 

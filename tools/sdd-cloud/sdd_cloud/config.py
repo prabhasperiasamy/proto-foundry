@@ -137,7 +137,7 @@ def load_config(path: Path) -> CloudConfig:
         timeout_seconds=read_timeouts(raw.get("timeouts") or DEFAULT_TIMEOUTS),
         slots={**DEFAULT_SLOTS, **(raw.get("slots") or {})},
         records=list(raw.get("records") or []),
-        nightly=raw.get("nightly"),
+        nightly=read_nightly(raw.get("nightly")),
         coordination=read_coordination(raw.get("coordination")),
         laptop_only=list(raw.get("laptop_only") or []),
         gate_suite=read_gate_suite(raw.get("gate_suite")),
@@ -186,6 +186,21 @@ def read_bucket_prefix(name) -> str:
         raise ConfigError(f"bucket_prefix '{name}' is not a plain name. Use up to 40 lower-case letters, digits "
                           "and hyphens, starting with a letter or digit (for example: sample-repo).")
     return name
+
+
+def read_nightly(settings):
+    """`nightly: {command, schedule, timezone, deadline_minutes}` (FR-40; 0.3.1 for the deadline): the job
+    stops the command after deadline_minutes and stores the stop as a failed result. Unset, the deadline is
+    the task timeout less ten minutes."""
+    if settings is None:
+        return None
+    if not isinstance(settings, dict):
+        raise ConfigError("nightly is a map: command, schedule, timezone and, if wanted, deadline_minutes.")
+    minutes = settings.get("deadline_minutes")
+    if minutes is not None and (isinstance(minutes, bool) or not isinstance(minutes, (int, float)) or minutes <= 0):
+        raise ConfigError("nightly.deadline_minutes is a number of minutes above 0: the job stops the suite there and "
+                          "stores the stop as a failed result. Leave it out for the task timeout less ten minutes.")
+    return settings
 
 
 def read_coordination(settings) -> dict:

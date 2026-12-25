@@ -8,6 +8,8 @@ import dataclasses
 import datetime as dt
 import json
 
+import pytest
+
 from driver import DRIVER, FEATURE_ID, make_sdd_home, run_driver
 from fake_cloud_run import FakeJobRunner
 from gitrepo import BASE_BRANCH, make_laptop_repo
@@ -21,7 +23,7 @@ from sdd_cloud.config import load_config
 from sdd_cloud.coordinator_pass import PASS_LOCK_KEY, run_every_pass, run_pass
 from sdd_cloud.dispatch import queue_entries, take_lock
 from sdd_cloud.events import read_events
-from sdd_cloud.layout import BASE_LATEST_KEY, STATE_LATEST_KEY, hold_key
+from sdd_cloud.layout import BASE_LATEST_KEY, PASS_STARTED_KEY, STATE_LATEST_KEY, hold_key
 from sdd_cloud.lease import read_lease
 from sdd_cloud.nightly import sync_base
 from sdd_cloud.pass_report import REPORT_JSON_KEY, REPORT_MARKDOWN_KEY
@@ -291,3 +293,39 @@ def test_eng1_fr01_the_pass_job_kind_runs_a_pass_over_the_folder_bucket(tmp_path
     assert load_entrypoint().main() == 0
 
     assert report_in(store)["interval_minutes"] == 15 and len(report_in(store)["rows"]) == 3
+
+
+# The fault of 25 Dec 2026 (0.3.1): a pass killed out of memory left its lock, its retry did nothing and exited 0,
+# and status looked as if the pass had never been set up ---------------------------------------------------------
+
+def test_fault_25dec_a_retry_of_the_same_execution_takes_over_the_lock_its_dead_attempt_left(tmp_path):
+    store = busy_bucket(tmp_path)
+    assert take_lock(store, NOW, key=PASS_LOCK_KEY, holder="sdd-pass-jzx45") is not None   # the attempt that was killed
+
+    report = run_pass(store, FakeJobRunner(), tmp_path / "work", now=NOW, interval_minutes=15, execution="sdd-pass-jzx45")
+
+    assert report is not None and report_in(store)["at"] == NOW.isoformat(timespec="seconds")
+
+
+def test_fault_25dec_another_executions_live_lock_still_makes_the_pass_do_nothing(tmp_path):
+    store = busy_bucket(tmp_path)
+    assert take_lock(store, NOW, key=PASS_LOCK_KEY, holder="sdd-pass-other") is not None
+
+    assert run_pass(store, FakeJobRunner(), tmp_path / "work", now=NOW, execution="sdd-pass-jzx45") is None
+    assert not store.list(REPORT_JSON_KEY)
+
+
+def test_fault_25dec_the_pass_marks_its_start_before_it_reads_the_base(tmp_path, monkeypatch):
+    """A pass killed outright runs no code at its end: the mark it left at its start is what status can read."""
+    store = busy_bucket(tmp_path)
+
+    def killed(*args, **kwargs):
+        raise MemoryError("the container was killed")
+    monkeypatch.setattr("sdd_cloud.coordinator_pass.pass_once", killed)
+    with pytest.raises(MemoryError):
+        run_pass(store, FakeJobRunner(), tmp_path / "work", now=NOW, interval_minutes=15, execution="sdd-pass-jzx45")
+
+    started = json.loads(store.read(PASS_STARTED_KEY)[0])
+    assert started == {"at": NOW.isoformat(timespec="seconds"), "execution": "sdd-pass-jzx45", "interval_minutes": 15,
+                       "until": (NOW + dt.timedelta(seconds=540)).isoformat(timespec="seconds")}
+    assert not store.list(REPORT_JSON_KEY)

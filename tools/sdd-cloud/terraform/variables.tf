@@ -325,6 +325,13 @@ variable "egress_subnet_range" {
   default     = "10.80.0.0/24"
 }
 
+variable "schedules_paused" {
+  description = "0.3.1: null (the default) leaves each schedule as it is, so a pause made by hand survives an apply; true pauses sdd-dispatch, sdd-nightly and sdd-pass; false resumes them."
+  type        = bool
+  default     = null
+  nullable    = true
+}
+
 variable "protect_jobs" {
   description = "Terraform's deletion protection on every job (tasks T070). Set false only to tear everything down, as docs/runbook.md says (T057)."
   type        = bool

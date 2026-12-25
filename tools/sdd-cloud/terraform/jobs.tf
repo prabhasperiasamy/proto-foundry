@@ -126,6 +126,10 @@ resource "google_cloud_run_v2_job" "step" {
 locals {
   # PROPOSAL: the smallest size and a short timeout; one dispatcher pass takes seconds.
   dispatch_size = { cpu = "1", memory = "512Mi", timeout = "600s" }
+  # 0.3.1: the coordinator pass clones the base to read its settings and run the driver's status. git's
+  # index-pack on the first product's 407 MB base peaked near 950 MB with a thread per core and near 400 MB
+  # with one (measured 25 Dec 2026); the job now uses one thread and has a gibibyte, so the base can grow.
+  pass_size = { cpu = "1", memory = "1Gi" }
 }
 
 resource "google_cloud_run_v2_job" "dispatch" {
@@ -217,8 +221,9 @@ resource "google_cloud_run_v2_job" "nightly" {
         }
       }
 
-      # A failed suite is a result and exits 0, so this retry is only for a fault of the job.
-      max_retries     = 1
+      # No retry (0.3.1). A failed suite is a result and exits 0; a suite that reaches its deadline is stored as
+      # one too. The retry only ran the same six hours again: 12 hours at the heavy size every night of Dec 2026.
+      max_retries     = 0
       timeout         = var.nightly_timeout
       service_account = google_service_account.nightly.email
 
@@ -236,6 +241,12 @@ resource "google_cloud_run_v2_job" "nightly" {
         env {
           name  = "SDD_JOB_KIND"
           value = "nightly"
+        }
+        # 0.3.1: the job stops the suite ten minutes before this and stores the log and the stop as a result,
+        # unless sdd-cloud.yaml names a shorter nightly.deadline_minutes.
+        env {
+          name  = "SDD_NIGHTLY_TIMEOUT_SECONDS"
+          value = trimsuffix(var.nightly_timeout, "s")
         }
         env {
           name  = "SDD_CLOUD_BUCKET"
@@ -296,8 +307,8 @@ resource "google_cloud_run_v2_job" "pass" {
 
         resources {
           limits = {
-            cpu    = local.dispatch_size.cpu
-            memory = local.dispatch_size.memory
+            cpu    = local.pass_size.cpu
+            memory = local.pass_size.memory
           }
         }
 

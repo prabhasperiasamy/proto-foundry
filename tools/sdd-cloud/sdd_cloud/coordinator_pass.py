@@ -36,7 +36,8 @@ from sdd_cloud.delegated import repository_config
 from sdd_cloud.events import publish
 from sdd_cloud.gate_suite import suite_for_head
 from sdd_cloud.gitops import run_git
-from sdd_cloud.layout import BASE_LATEST_KEY, PASS_LOCK_KEY, STATE_LATEST_KEY, dispatch_settings_key, feature_branch
+from sdd_cloud.layout import (BASE_LATEST_KEY, PASS_LOCK_KEY, PASS_STARTED_KEY, STATE_LATEST_KEY, dispatch_settings_key,
+                              feature_branch)
 from sdd_cloud.lease import read_lease
 from sdd_cloud.monitoring import all_leases, status_data
 from sdd_cloud.nightly import restore_base
@@ -77,16 +78,22 @@ class PassReport:
 
 
 def run_pass(store, runner, work: Path, now: dt.datetime | None = None, interval_minutes: int | None = None,
-             config=None, driver: Path | None = None) -> PassReport | None:
-    """One pass in the empty folder `work`. Returns None when a live pass holds the lock. `config` is the
-    repository's settings: the job leaves it None, to read them from the rebuilt base; a test passes its own.
-    `driver` overrides the driver the snapshot's status runs with (tests)."""
+             config=None, driver: Path | None = None, execution: str = "local") -> PassReport | None:
+    """One pass in the empty folder `work`. Returns None when another live pass holds the lock. `config` is
+    the repository's settings: the job leaves it None, to read them from the rebuilt base; a test passes its
+    own. `driver` overrides the driver the snapshot's status runs with (tests). `execution` is Cloud Run's
+    execution name: the lock's holder, so a retry takes over its own dead attempt's lock (0.3.1)."""
     now = now or dt.datetime.now(dt.timezone.utc)
     work = Path(work)
-    lock = take_lock(store, now, key=PASS_LOCK_KEY, seconds=PASS_LOCK_SECONDS)
+    lock = take_lock(store, now, key=PASS_LOCK_KEY, seconds=PASS_LOCK_SECONDS, holder=execution)
     if lock is None:
-        print("sdd-cloud pass: another pass holds the lock; nothing to do")
+        print(f"sdd-cloud pass: another pass holds the lock ({lock_holder(store)}); nothing to do")
         return None
+    # 0.3.1: the mark comes first, before the base is cloned. A pass killed outright (out of memory) writes
+    # nothing else, and status reads this mark to say so instead of looking as if no pass were set up.
+    store.put_bytes(PASS_STARTED_KEY, json.dumps({
+        "at": now.isoformat(timespec="seconds"), "execution": execution, "interval_minutes": interval_minutes,
+        "until": (now + dt.timedelta(seconds=PASS_LOCK_SECONDS)).isoformat(timespec="seconds")}).encode())
     try:
         report = pass_once(store, runner, work, now, interval_minutes, config, driver)
         store.put_bytes(REPORT_JSON_KEY, json.dumps(report.data(), indent=2, sort_keys=True).encode())
@@ -175,16 +182,18 @@ def queue_suite_if_new(store, row: dict, config, work: Path) -> str | None:
     return queue_suite(store, repo, inputs, config, feature_id, run_id, priority)
 
 
-def run_every_pass(store, runner, work: Path, now: dt.datetime | None = None, interval_minutes: int | None = None) -> str:
+def run_every_pass(store, runner, work: Path, now: dt.datetime | None = None, interval_minutes: int | None = None,
+                   execution: str = "local") -> str:
     """ENG1-NFR-03: the bucket's own keys when a lease or a base lives there, then each registered repository
     under its prefix. Returns the log text."""
     lines = []
     if all_leases(store) or read_json(store, BASE_LATEST_KEY) is not None:
-        report = run_pass(store, runner, Path(work) / "bucket", now=now, interval_minutes=interval_minutes)
+        report = run_pass(store, runner, Path(work) / "bucket", now=now, interval_minutes=interval_minutes,
+                          execution=execution)
         lines.append(report.text() if report else "bucket: another pass holds the lock")
     for name in registered_repositories(store):
         report = run_pass(repository_store(store, name), runner, Path(work) / "repos" / name, now=now,
-                          interval_minutes=interval_minutes)
+                          interval_minutes=interval_minutes, execution=execution)
         lines.append(f"repository {name}: " + (report.text() if report else "another pass holds the lock"))
     text = "\n".join(lines) or "nothing in the bucket to pass over"
     print("sdd-cloud pass:")
@@ -197,6 +206,12 @@ def read_json(store, key: str) -> dict | None:
         return json.loads(store.read(key)[0])
     except NotFound:
         return None
+
+
+def lock_holder(store) -> str:
+    """Who holds the pass lock and until when, for the job log."""
+    held = read_json(store, PASS_LOCK_KEY) or {}
+    return f"execution {held.get('holder') or 'unknown'} until {held.get('expires_at', '?')}"
 
 
 def describe(error: BaseException) -> str:

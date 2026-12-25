@@ -193,10 +193,14 @@ def room_now(runner, budget: dict, in_use: dict, report: DispatchReport) -> Room
     return Room(budget, vcpu_in_use(budget, running))
 
 
-def take_lock(store: ObjectStore, now: dt.datetime, key: str = LOCK_KEY, seconds: int = LOCK_SECONDS) -> int | None:
+def take_lock(store: ObjectStore, now: dt.datetime, key: str = LOCK_KEY, seconds: int = LOCK_SECONDS,
+              holder: str | None = None) -> int | None:
     """The lock's generation, or None if a live holder has it. The dispatcher's lock by default; the
-    coordinator pass (ENG-01) takes its own under another key, with the same rules."""
-    data = json.dumps({"expires_at": (now + dt.timedelta(seconds=seconds)).isoformat()}).encode()
+    coordinator pass (ENG-01) takes its own under another key, with the same rules. `holder` names the
+    execution: Cloud Run's retry of a task runs under the same execution name, so a retry takes over the
+    live lock of its own dead attempt (0.3.1: a pass killed out of memory left its lock, and its retry did
+    nothing) and never another execution's."""
+    data = json.dumps({"expires_at": (now + dt.timedelta(seconds=seconds)).isoformat(), "holder": holder}).encode()
     try:
         return store.create(key, data)
     except AlreadyExists:
@@ -205,10 +209,12 @@ def take_lock(store: ObjectStore, now: dt.datetime, key: str = LOCK_KEY, seconds
         held, generation = store.read(key)
     except NotFound:
         return None   # released while we looked: the next pass takes it
-    if dt.datetime.fromisoformat(json.loads(held)["expires_at"]) > now:
+    holding = json.loads(held)
+    own = holder is not None and holding.get("holder") == holder
+    if dt.datetime.fromisoformat(holding["expires_at"]) > now and not own:
         return None
     try:
-        return store.replace(key, data, generation)   # it expired: its holder died
+        return store.replace(key, data, generation)   # it expired, or it is our own dead attempt's
     except GenerationMismatch:
         return None
 

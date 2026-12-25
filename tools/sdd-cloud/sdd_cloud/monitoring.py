@@ -17,8 +17,8 @@ from sdd_cloud.agent_context import COORDINATOR
 from sdd_cloud.backends.base import NotFound
 from sdd_cloud.dispatch import COORDINATE_JOB, STEP_JOBS, count_running, queue_entries
 from sdd_cloud.events import read_events
-from sdd_cloud.layout import (PENDING_REPORT_KEY, STARTER_REPORT_KEY, draft_key, draft_request_key, input_folder, progress_key,
-                              result_key)
+from sdd_cloud.layout import (NIGHTLY_STARTED_KEY, PASS_STARTED_KEY, PENDING_REPORT_KEY, STARTER_REPORT_KEY, draft_key,
+                              draft_request_key, input_folder, progress_key, result_key)
 from sdd_cloud.coordinate import decide_command, draft_decision
 from sdd_cloud.lease import read_lease
 from sdd_cloud.nightly import latest_nightly, result_word
@@ -56,7 +56,9 @@ def status_data(store, runner, slots: dict, now: dt.datetime | None = None, jobs
     data = {"features": rows, "slots": slots_in_use(runner, leases, slots, jobs), "nightly": latest_nightly(store),
             "auto_start": read_json(store, STARTER_REPORT_KEY), "waves": wave_records(store),   # phase 7, FR-83
             "at": now.isoformat(timespec="seconds"), "pending": pending,
-            "pass_age_seconds": int((now - dt.datetime.fromisoformat(pending["at"])).total_seconds()) if pending else None}
+            "pass_age_seconds": int((now - dt.datetime.fromisoformat(pending["at"])).total_seconds()) if pending else None,
+            # 0.3.1: the marks a pass and a nightly write first, for the job that was killed before it stored anything
+            "pass_started": read_json(store, PASS_STARTED_KEY), "nightly_started": read_json(store, NIGHTLY_STARTED_KEY)}
     if vcpu and runner is not None:
         data["vcpu"] = vcpu_used(runner, vcpu, jobs)
     return data
@@ -155,10 +157,16 @@ def status_text(data: dict) -> str:
     """The same data as a table, needs-action first, then the slots. A failed nightly suite comes
     before everything (spec FR-44)."""
     nightly = data.get("nightly")
-    lines = pending_lines(data.get("pending"), data.get("pass_age_seconds"))   # ENG-01: the pass's report first
+    now = dt.datetime.fromisoformat(data["at"])
+    # ENG-01: the pass's report first; 0.3.1: or the pass or nightly that was killed before it stored anything
+    lines = pending_lines(data.get("pending"), data.get("pass_age_seconds"), data.get("pass_started"), now)
+    lines += killed_nightly_lines(nightly, data.get("nightly_started"), now)
     if nightly and not nightly["clean"]:
-        lines.append(f"nightly FAILED on {nightly['commit'][:12]} (exit {nightly['exit_code']}, {nightly['finished_at']}). "
-                     "Next: sdd-cloud pull --nightly, then read its log.txt in .sdd/coordinator/nightly/")
+        if nightly.get("stopped") == "deadline":   # 0.3.1: the suite outlived its deadline and was stopped
+            head = f"nightly {result_word(nightly)} on {nightly['commit'][:12]} ({nightly['finished_at']})"
+        else:
+            head = f"nightly FAILED on {nightly['commit'][:12]} (exit {nightly['exit_code']}, {nightly['finished_at']})"
+        lines.append(f"{head}. Next: sdd-cloud pull --nightly, then read its log.txt in .sdd/coordinator/nightly/")
     lines += [f"{'FEATURE':<8} {'STATE':<8} {'STAGE':<18} {'STEP':<12} {'TASKS':<7} {'OUTCOME':<22} {'AGE':>6} "
              f"{'QUEUE':>5}  NEXT"]
     for row in data["features"]:
@@ -188,12 +196,15 @@ def status_text(data: dict) -> str:
     return "\n".join(lines)
 
 
-def pending_lines(pending: dict | None, age_seconds: int | None) -> list[str]:
-    """ENG1-FR-08: what the coordinator pass found, overdue gates first. With no report yet, nothing: the pass
-    has not run in this foundry. A report older than two intervals means the pass is not running."""
+def pending_lines(pending: dict | None, age_seconds: int | None, started: dict | None = None,
+                  now: dt.datetime | None = None) -> list[str]:
+    """ENG1-FR-08: what the coordinator pass found, overdue gates first. With no report and no start mark,
+    nothing: the pass has not run in this foundry. A report older than two intervals means the pass is not
+    running. A start mark newer than the report and past its lock means a pass was killed before its end
+    (0.3.1): the fault of 25 Dec 2026, when status looked as if no pass were set up."""
+    lines = killed_pass_lines(pending, started, now or dt.datetime.now(dt.timezone.utc))
     if not pending:
-        return []
-    lines = []
+        return lines
     interval = pending.get("interval_minutes")
     if interval and age_seconds is not None and age_seconds > 2 * interval * 60:
         lines.append(f"the coordinator pass is NOT running: last pass at {pending['at']} ({age_seconds // 60} minutes "
@@ -211,6 +222,33 @@ def pending_lines(pending: dict | None, age_seconds: int | None) -> list[str]:
         lines += [f"      laptop: {step}" for step in row.get("laptop_steps") or []]
     lines += [f"  warning: {warning}" for warning in pending.get("warnings") or []]
     return lines
+
+
+def killed_pass_lines(pending: dict | None, started: dict | None, now: dt.datetime) -> list[str]:
+    """0.3.1: a start mark with no report after it. Past the mark's `until` (the pass's lock, under its timeout)
+    the pass is dead; before it, with no report ever, it may still be at work."""
+    if not started or (pending and pending["at"] >= started["at"]):
+        return []
+    minutes = int((now - dt.datetime.fromisoformat(started["at"])).total_seconds() // 60)
+    if now > dt.datetime.fromisoformat(started["until"]):
+        return [f"the coordinator pass started at {started['at']} (execution {started['execution']}, {minutes} minutes "
+                "ago) and wrote no report: it was stopped before its end (out of memory, or past its timeout). "
+                "Read that execution's log in Cloud Run; runbook section 11."]
+    if pending:
+        return []   # a pass at work, with the last report still standing
+    return [f"a coordinator pass started at {started['at']} (execution {started['execution']}, {minutes} minutes ago) "
+            "and has written no report yet."]
+
+
+def killed_nightly_lines(latest: dict | None, started: dict | None, now: dt.datetime) -> list[str]:
+    """0.3.1: the nightly's start mark with no result after it, past the task timeout the mark names."""
+    if not started or not started.get("until") or (latest and latest["finished_at"] >= started["at"]):
+        return []
+    if now <= dt.datetime.fromisoformat(started["until"]):
+        return []   # within its timeout: it may still be running
+    return [f"the nightly started at {started['at']} on {started['commit'][:12]} (execution {started['execution']}) "
+            "and stored no result: it was stopped before its end (out of memory, or past its timeout). Read that "
+            "execution's log in Cloud Run; runbook section 12."]
 
 
 def watch(store, out=print, sleep=time.sleep, polls: int | None = None) -> None:

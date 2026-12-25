@@ -31,11 +31,11 @@ def block(text: str, header: str) -> str:
 PASS_JOB = block(JOBS, 'resource "google_cloud_run_v2_job" "pass"')
 
 
-def test_eng1_fr10_the_pass_job_exists_behind_create_jobs_at_the_light_size_as_the_dispatcher():
+def test_eng1_fr10_the_pass_job_exists_behind_create_jobs_at_its_own_small_size_as_the_dispatcher():
     assert 'name     = "sdd-pass"' in PASS_JOB
     assert "count    = var.create_jobs ? 1 : 0" in PASS_JOB
     assert "service_account = google_service_account.dispatch.email" in PASS_JOB
-    assert "local.dispatch_size.cpu" in PASS_JOB and "local.dispatch_size.memory" in PASS_JOB
+    assert "local.pass_size.cpu" in PASS_JOB and "local.pass_size.memory" in PASS_JOB
     assert "timeout         = var.pass_timeout" in PASS_JOB
     assert "image = local.image" in PASS_JOB   # the one image (spec section 7)
 
@@ -76,3 +76,29 @@ def test_eng1_fr10_the_residency_check_covers_the_new_resources():
     assert '"google_cloud_run_v2_job"' in check and '"google_cloud_scheduler_job"' in check
     assert "location = var.region" in PASS_JOB
     assert "region      = var.region" in block(SCHEDULER, 'resource "google_cloud_scheduler_job" "pass"')
+
+
+# The faults of December 2026 (0.3.1) -------------------------------------------------------------------------
+
+NIGHTLY_JOB = block(JOBS, 'resource "google_cloud_run_v2_job" "nightly"')
+
+
+def test_fault_25dec_the_pass_job_has_a_gibibyte_for_the_clone_of_the_base():
+    """The dispatcher's 512Mi was not enough for git to unpack a 407 MB base (measured 25 Dec 2026)."""
+    assert re.search(r'pass_size\s*=\s*\{[^}]*memory\s*=\s*"1Gi"', JOBS)
+    assert 'dispatch_size = { cpu = "1", memory = "512Mi"' in JOBS   # the dispatcher itself clones nothing
+
+
+def test_fault_dec_the_nightly_job_does_not_retry_and_tells_the_suite_its_timeout():
+    """A suite stopped at its deadline is a result, so a retry only runs the same hours again (12 h a night, Dec 2026)."""
+    assert "max_retries     = 0" in NIGHTLY_JOB
+    assert re.search(r'name\s*=\s*"SDD_NIGHTLY_TIMEOUT_SECONDS"\s*\n\s*value\s*=\s*trimsuffix\(var.nightly_timeout, "s"\)',
+                     NIGHTLY_JOB)
+
+
+def test_fault_25dec_every_schedule_takes_its_paused_state_from_one_variable_that_is_unset_by_default():
+    """Unset, Terraform leaves a pause made by hand alone at the next apply; set, it pins every schedule."""
+    for name in ("dispatch", "nightly", "pass"):
+        assert "paused      = var.schedules_paused" in block(SCHEDULER, f'resource "google_cloud_scheduler_job" "{name}"'), name
+    variable = block(VARIABLES, 'variable "schedules_paused"')
+    assert "type        = bool" in variable and "default     = null" in variable and "nullable    = true" in variable
