@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.3.2)
+## 0.3.2 (25 December 2026)
 
 - **A pause made by hand now survives every apply.** 0.3.1 set each Cloud Scheduler job's `paused` from a variable
   that defaulted to null, meant to leave the state alone; the provider read it as false, and the owner's apply on
