@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased (0.3.1)
+
+Two faults of the scheduled jobs, found by the first product's coordinator session on 25 December 2026 and
+passed on by the owner ("Yes, pass them on"). Fixed in code with tests; nothing in the cloud was started or
+changed by the engine (the owner's rule of 25 December: no Cloud Run job runs until they say so).
+
+- **The coordinator pass was killed out of memory on every run and left no report.** It clones the base to read
+  the settings and run the driver's status; git's index-pack on the first product's 407 MB base pack peaked near
+  950 MB with one thread per core, past the job's 512 MiB (measured in a local clone of the same bundle). Now
+  the clone runs with one thread (near 400 MB) and the `sdd-pass` job has its own size with a gibibyte
+  (`local.pass_size`). The retry, which runs under the same execution name, takes over the lock its dead attempt
+  left instead of logging "another pass holds the lock" and exiting 0 (`take_lock(..., holder=)`). The pass
+  writes `reports/pass-started.json` before anything heavy, and `status` reads it: a mark newer than the report
+  and past the pass's lock prints "the coordinator pass started at … and wrote no report: it was stopped before
+  its end"; before that, with no report ever, "a coordinator pass started … and has written no report yet".
+  (`sdd_cloud/nightly.py` restore_base, `dispatch.py`, `coordinator_pass.py`, `monitoring.py`, `layout.py`,
+  `job/entrypoint.py`, `terraform/jobs.tf`.)
+- **The nightly suite never finished.** Every night from 10 to 24 December ran into the 6-hour task timeout, was
+  retried into it again (12 hours at the heavy size), and stored nothing, so `status` showed no failed nightly.
+  Now the job stops the command at a deadline: `nightly.deadline_minutes` in `sdd-cloud.yaml`, or the task
+  timeout less ten minutes (Terraform passes `SDD_NIGHTLY_TIMEOUT_SECONDS`). The stop is stored as a failed
+  result (`stopped: deadline`, the log so far, a `nightly-failed` event) and `status` lists it first as
+  "nightly STOPPED at its deadline (N minutes)". The job marks its start in `nightly/started.json`, and `status`
+  says when a nightly started and stored no result by its timeout. The nightly job no longer retries
+  (`max_retries = 0`): a stopped or failed suite is a result. (`sdd_cloud/nightly.py`, `config.py`,
+  `monitoring.py`, `terraform/jobs.tf`.)
+- **Pausing the schedules.** A new Terraform variable `schedules_paused` (null by default) sets `paused` on the
+  three Cloud Scheduler jobs. Unset, Terraform leaves a pause made by hand alone at the next apply; true pauses
+  every schedule, false resumes them. (`terraform/scheduler.tf`, `variables.tf`.)
+- Cost: the pass's memory doubles for the minute or two it runs each quarter hour; the nightly's worst night
+  halves (one run of up to six hours, not two). Both need the owner's `terraform apply`.
+
 ## 0.3.0 (24 December 2026)
 
 Engine feature ENG-01, the coordinator pass (ADR-ENGINE-02 accepted by the owner, 24 December 2026: "approve

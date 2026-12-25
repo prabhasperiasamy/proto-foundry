@@ -772,6 +772,16 @@ pending (pass at 2026-12-24T04:00:00+00:00): 3 waiting, 1 overdue
 `status --json` carries the same report as `pending`, with `pass_age_seconds`. `watch` prints each
 `gate-overdue` event with its command. The markdown copy in the bucket reads the same without the tool.
 
+**When status says a pass started and wrote no report.** The pass marks its start in `reports/pass-started.json`
+before it clones the base; a mark newer than the report and older than the pass's lock (9 minutes) means that
+execution was stopped before its end: out of memory, or past `pass_timeout`. Read the execution's log in Cloud
+Run (`gcloud run jobs executions describe <execution> --region=australia-southeast1 --project=<project>` and the
+Logs Explorer link it prints). Out of memory on 25 December 2026 was the clone of a 407 MB base pack on 512 MiB;
+since 0.3.1 the clone runs with one git thread and the job has a gibibyte (`local.pass_size` in `jobs.tf`). If it
+happens again, the base has grown: raise `pass_size.memory` by Terraform (the owner's apply), and look at what
+the base carries (`git count-objects -vH` in the product; large files in its history are the usual cause).
+A retry of the same execution takes over the lock its dead attempt left, so one kill costs one pass, not two.
+
 **When status says the pass is NOT running.** The newest report is older than two intervals. Check, in order:
 the Cloud Scheduler job `sdd-pass` is enabled and its last run succeeded; the Cloud Run job `sdd-pass` has
 recent executions (`gcloud run jobs executions list --job=sdd-pass --region=australia-southeast1
@@ -798,5 +808,31 @@ ENG-01:
 A laptop session that coordinates is optional: when it runs, it reads `status` and keeps no list of its own.
 
 **Settings and sizes.** `pass_interval` and `pass_interval_minutes` (say the same thing), `pass_timeout`
-(10 minutes) in Terraform; `coordination.overdue_minutes` in `sdd-cloud.yaml`. The job runs at the
-dispatcher's size and identity and reads no secret (ENG1-NFR-01).
+(10 minutes) in Terraform; `coordination.overdue_minutes` in `sdd-cloud.yaml`. The job runs at its own small
+size (1 vCPU, 1 GiB since 0.3.1) and the dispatcher's identity, and reads no secret (ENG1-NFR-01).
+
+## 12. The nightly suite: deadline, stored stops, pausing (0.3.1)
+
+**What went wrong in December 2026.** Every night from 10 to 24 December the first product's suite ran into the
+6-hour task timeout, Cloud Run retried it into the timeout again, and the job stored nothing: no `result.json`,
+no log, no event, so `status` showed no failed nightly. Twelve hours a night at the heavy size for nothing.
+
+**What the job does now.** It writes `nightly/started.json` (commit, execution, start, the timeout's end) before
+it restores the base. It runs the command in its own process group and stops it at the deadline: `nightly.
+deadline_minutes` from `sdd-cloud.yaml` at the base, or the task timeout less ten minutes. The stop is stored as
+a failed result (`stopped: deadline`, `exit_code: null`, the log so far, the browser report if one was written)
+with a `nightly-failed` event, and the job exits 0. The job no longer retries: a stopped or failed suite is a
+result and the next night runs it again on the newest base.
+
+**Reading it.** `sdd-cloud status` opens with `nightly STOPPED at its deadline (N minutes) on <commit>` or, for a
+job killed before it stored anything, `the nightly started at … and stored no result`. Then `sdd-cloud pull
+--nightly` and the log under `.sdd/coordinator/nightly/<commit>/`. A suite that is stopped night after night
+cannot finish in the time it has: shorten what `nightly.command` runs, or shard it as the gate suite does (a
+follow-up in the engine), rather than raising the timeout.
+
+**Pausing every schedule.** `gcloud scheduler jobs pause sdd-pass --location=australia-southeast1` (and
+`sdd-dispatch`, `sdd-nightly`) pauses by hand, and the Terraform leaves that alone at the next apply, because
+`paused` follows the variable `schedules_paused`, which is unset (null) by default. To pin it instead, set
+`schedules_paused = true` in your tfvars and apply: every schedule stays paused through later applies until you
+set it false. A paused schedule stops nothing that is already running, and stops no one starting a job by
+hand (`gcloud run jobs execute`).
