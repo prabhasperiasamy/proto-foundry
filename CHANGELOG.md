@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.3.1)
+## 0.3.1 (25 December 2026)
 
 Two faults of the scheduled jobs, found by the first product's coordinator session on 25 December 2026 and
 passed on by the owner ("Yes, pass them on"). Fixed in code with tests; nothing in the cloud was started or
