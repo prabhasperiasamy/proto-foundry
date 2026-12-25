@@ -3,9 +3,11 @@
 # Cloud Run "jobs on schedule" page). Cloud Scheduler is offered in australia-southeast1
 # (verification-notes.md item 5). Nothing is pushed to a person: spec Q6.
 
-# Pausing (0.3.1). `paused` on each schedule follows schedules_paused. Left unset (null, the default), Terraform
-# neither reads nor writes it, so a pause made by hand (gcloud scheduler jobs pause, or the owner's script)
-# survives the next apply. Set true, an apply pauses every schedule; set false, it resumes them.
+# Pausing (0.3.2). Whether a schedule is paused is the owner's, by hand (gcloud scheduler jobs pause, or their
+# script), never Terraform's: each schedule ignores changes to `paused`, so an apply leaves a pause as it is.
+# On 25 Dec 2026 an apply with the attribute unset (0.3.1 set it from a variable that defaulted to null)
+# planned `paused = true -> false` on all three and resumed them against the owner's standing instruction; the
+# provider reads an unset bool as false. ignore_changes is the only setting that keeps the state's value.
 locals {
   run_jobs_api = "https://run.googleapis.com/v2/projects/${var.project_id}/locations/${var.region}/jobs"
 }
@@ -14,7 +16,6 @@ locals {
 resource "google_cloud_scheduler_job" "dispatch" {
   count       = length(google_cloud_run_v2_job.dispatch)
   name        = "sdd-dispatch"
-  paused      = var.schedules_paused
   description = "Starts the sdd-cloud dispatcher, which starts queued runs within the slot limits."
   region      = var.region
   schedule    = var.dispatch_interval
@@ -31,13 +32,16 @@ resource "google_cloud_scheduler_job" "dispatch" {
   }
 
   depends_on = [google_cloud_run_v2_job_iam_member.scheduler_launches_dispatch]
+
+  lifecycle {
+    ignore_changes = [paused] # a pause by hand survives every apply (0.3.2)
+  }
 }
 
 # The full browser suite on the newest base (spec FR-40, Q12).
 resource "google_cloud_scheduler_job" "nightly" {
   count       = length(google_cloud_run_v2_job.nightly)
   name        = "sdd-nightly"
-  paused      = var.schedules_paused
   description = "Starts the sdd-cloud nightly suite on the newest base."
   region      = var.region
   schedule    = var.nightly_schedule
@@ -54,13 +58,16 @@ resource "google_cloud_scheduler_job" "nightly" {
   }
 
   depends_on = [google_cloud_run_v2_job_iam_member.scheduler_launches_nightly]
+
+  lifecycle {
+    ignore_changes = [paused] # a pause by hand survives every apply (0.3.2)
+  }
 }
 
 # Engine feature ENG-01: the coordinator pass, every pass_interval (ENG1-FR-01, ENG1-FR-10).
 resource "google_cloud_scheduler_job" "pass" {
   count       = length(google_cloud_run_v2_job.pass)
   name        = "sdd-pass"
-  paused      = var.schedules_paused
   description = "Starts the sdd-cloud coordinator pass: the report of what waits for a person, the gate-overdue incident, a pr gate's suite."
   region      = var.region
   schedule    = var.pass_interval
@@ -76,4 +83,8 @@ resource "google_cloud_scheduler_job" "pass" {
   }
 
   depends_on = [google_cloud_run_v2_job_iam_member.scheduler_launches_pass]
+
+  lifecycle {
+    ignore_changes = [paused] # a pause by hand survives every apply (0.3.2)
+  }
 }

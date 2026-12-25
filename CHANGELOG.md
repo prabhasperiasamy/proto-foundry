@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (0.3.2)
+
+- **A pause made by hand now survives every apply.** 0.3.1 set each Cloud Scheduler job's `paused` from a variable
+  that defaulted to null, meant to leave the state alone; the provider read it as false, and the owner's apply on
+  25 December 2026 planned `paused = true -> false` on all three schedules and resumed them against their
+  standing instruction that no job runs until they say so (they paused again by hand within minutes; nothing had
+  started). Terraform now ignores `paused` on every schedule (`lifecycle { ignore_changes = [paused] }`) and the
+  variable `schedules_paused` is gone: pausing and resuming are the owner's, by `gcloud` or their script. The
+  plan for this change on an account whose schedules are paused reads no changes. (`terraform/scheduler.tf`,
+  `variables.tf`; runbook 12.)
+
 ## 0.3.1 (25 December 2026)
 
 Two faults of the scheduled jobs, found by the first product's coordinator session on 25 December 2026 and
@@ -26,9 +37,8 @@ changed by the engine (the owner's rule of 25 December: no Cloud Run job runs un
   says when a nightly started and stored no result by its timeout. The nightly job no longer retries
   (`max_retries = 0`): a stopped or failed suite is a result. (`sdd_cloud/nightly.py`, `config.py`,
   `monitoring.py`, `terraform/jobs.tf`.)
-- **Pausing the schedules.** A new Terraform variable `schedules_paused` (null by default) sets `paused` on the
-  three Cloud Scheduler jobs. Unset, Terraform leaves a pause made by hand alone at the next apply; true pauses
-  every schedule, false resumes them. (`terraform/scheduler.tf`, `variables.tf`.)
+- **Pausing the schedules.** A new Terraform variable `schedules_paused` (null by default) set `paused` on the
+  three Cloud Scheduler jobs, meant to leave a pause made by hand alone. It did the opposite: see 0.3.2.
 - Cost: the pass's memory doubles for the minute or two it runs each quarter hour; the nightly's worst night
   halves (one run of up to six hours, not two). Both need the owner's `terraform apply`.
 

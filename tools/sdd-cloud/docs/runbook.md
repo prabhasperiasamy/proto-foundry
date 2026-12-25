@@ -831,8 +831,9 @@ cannot finish in the time it has: shorten what `nightly.command` runs, or shard 
 follow-up in the engine), rather than raising the timeout.
 
 **Pausing every schedule.** `gcloud scheduler jobs pause sdd-pass --location=australia-southeast1` (and
-`sdd-dispatch`, `sdd-nightly`) pauses by hand, and the Terraform leaves that alone at the next apply, because
-`paused` follows the variable `schedules_paused`, which is unset (null) by default. To pin it instead, set
-`schedules_paused = true` in your tfvars and apply: every schedule stays paused through later applies until you
-set it false. A paused schedule stops nothing that is already running, and stops no one starting a job by
-hand (`gcloud run jobs execute`).
+`sdd-dispatch`, `sdd-nightly`) pauses by hand; `resume` turns one back on. Since 0.3.2 the Terraform ignores each
+schedule's `paused` state (`lifecycle { ignore_changes = [paused] }`), so an apply leaves a pause as it is. Before
+that it did not: on 25 December 2026 an apply planned `paused = true -> false` on all three schedules and resumed
+them, because the provider reads an unset `paused` as false. Read every plan for a `paused` line before you
+answer yes; with 0.3.2 there is none. A paused schedule stops nothing that is already running, and stops no one
+starting a job by hand (`gcloud run jobs execute`).

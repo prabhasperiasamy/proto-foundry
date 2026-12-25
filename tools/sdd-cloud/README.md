@@ -67,7 +67,7 @@ The settings `auto_start` (automatic starts) and `retry` (bounded retries) are i
 | `draft F-NNN <gate>` | The coordinator's draft decision for a gate. |
 | `audit [F-NNN]` | The driver's and the jobs' audit events, merged by time. |
 
-The scheduled jobs: `sdd-dispatch` (the dispatcher), `sdd-nightly` (the full browser suite) and `sdd-pass` (the coordinator pass: the gate watch in code; runbook 11). None is a command here; Cloud Scheduler starts them. Pausing them by hand survives an apply; `schedules_paused` in the Terraform pins them (runbook 12). The nightly stops its suite at a deadline and stores the stop as a result (runbook 12).
+The scheduled jobs: `sdd-dispatch` (the dispatcher), `sdd-nightly` (the full browser suite) and `sdd-pass` (the coordinator pass: the gate watch in code; runbook 11). None is a command here; Cloud Scheduler starts them. Pausing them by hand survives an apply since 0.3.2, which ignores their paused state (runbook 12). The nightly stops its suite at a deadline and stores the stop as a result (runbook 12).
 
 ### Code gates
 

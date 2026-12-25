@@ -96,9 +96,11 @@ def test_fault_dec_the_nightly_job_does_not_retry_and_tells_the_suite_its_timeou
                      NIGHTLY_JOB)
 
 
-def test_fault_25dec_every_schedule_takes_its_paused_state_from_one_variable_that_is_unset_by_default():
-    """Unset, Terraform leaves a pause made by hand alone at the next apply; set, it pins every schedule."""
+def test_fault_25dec_every_schedule_ignores_its_paused_state_so_a_pause_by_hand_survives_an_apply():
+    """0.3.1 set `paused` from a variable that defaulted to null; the provider read that as false and an apply resumed
+    all three schedules against the owner's instruction (25 Dec 2026). Terraform must not manage `paused` at all."""
     for name in ("dispatch", "nightly", "pass"):
-        assert "paused      = var.schedules_paused" in block(SCHEDULER, f'resource "google_cloud_scheduler_job" "{name}"'), name
-    variable = block(VARIABLES, 'variable "schedules_paused"')
-    assert "type        = bool" in variable and "default     = null" in variable and "nullable    = true" in variable
+        schedule = block(SCHEDULER, f'resource "google_cloud_scheduler_job" "{name}"')
+        assert "paused" not in schedule.replace("ignore_changes = [paused]", ""), name
+        assert re.search(r"lifecycle \{\s*ignore_changes = \[paused\]", schedule), name
+    assert 'variable "schedules_paused"' not in VARIABLES
